@@ -1,6 +1,6 @@
 # Glossary
 
-Status: draft, 2026-12-07. One meaning per term. Where a word carries more
+Status: draft, 2026-12-26. One meaning per term. Where a word carries more
 than one sense in this project, the entry says which sense the documents
 use and which words to use for the others. The Companion design keeps the
 same discipline (`docs/claude-port/docs/glossary.md`); terms shared with it
@@ -9,8 +9,9 @@ authoritative for concepts common to any harness**. A term only this
 project uses is marked *(project-specific)* with the reason it exists.
 
 Specified in: requirements `workflow-supervisor-requirements.md`, the
-phase contracts `workflow-supervisor-phase-{2,3,4}.md`, the format
-`docs/claude-port/docs/workflow-format.md`, the plugin
+phase contracts `workflow-supervisor-phase-{2,3,4}.md`, the port guidance
+`workflow-supervisor-port-guidance.md`, the format
+`docs/claude-port/docs/20-format/10-definition.md`, the plugin
 `src/plugins/workflow-supervisor/`.
 
 ## Actors
@@ -67,13 +68,21 @@ phase contracts `workflow-supervisor-phase-{2,3,4}.md`, the format
 | **Verdict** *(shared)* | The reviewer's one-word result: `SUPPORTS_TRANSITION`, `CONCERNS`, `INSUFFICIENT_EVIDENCE`, or `NOT_REQUESTED` (and the stored outcomes `clean`, `concerns`, `insufficient`, `supports`, `failed`, `unknown`). Advisory; never an authority. |
 | **Authority** *(project term)* | The separation of requesting from granting: the builder may request an instance start or a transition; a separate authority grants it — the user interactively, or gate code automatically when the declared rules are clean. Grant authority is distinct from deterministic rules, reviewer advice, and host authentication (the API password). Candidate operational guards narrow the host paths that carry the grant lever — `workflowStart`/`workflowTransition` refuse outside a private `--standalone` argument shape (`server-mode.ts`), and agents are denied the opencode CLI (`cli-guard.ts`) — but they do not authenticate the caller. Evidence and residuals: `workflow-supervisor-authority-boundary.md`. |
 | **Finding** *(shared)* | One deviation in a report: severity, requirement, evidence, deviation, minimum correction. Severity is keyed to consequence: **blocking** (a wrongly granted transition or violated lock), **major** (could mislead a gate decision or force rework), **minor** (everything else). |
+| **Machinery gap** | A finding whose minimum correction the machinery cannot deliver; named a machinery gap, never a builder failure. |
 | **Report** | The reviewer's output for a checkpoint, stored under the checkpoint directory (`report.md` here; a structured `report.json` is an adopt item from the Companion). |
 | **Evidence** *(shared)* | What a checkpoint captures: working diff, changed paths, the user's request, the builder's last text, the contract, modes, completeness flags, provenance. |
 | **Envelope** *(shared)* | What the reviewer is handed: assignment, request, mode, evidence paths, provenance, and the rules already verified. |
 | **Ledger** *(shared)* | The append-only, hash-chained record of state changes and judgments (`ledger.jsonl`), written through the state mutex. |
 | **Claim** *(shared)* | The exclusive creation of a checkpoint's identity record. The first claim wins; a duplicate starts no reviewer. Claims survive restarts. |
-| **Write event** *(shared)* | One entry in the hash-chained log of file writes the harness reported, with a sequence number. The record of ordering for `written_before`. |
-| **Unobserved path** *(shared)* | A changed path with no write event in the checkpoint's window, such as a file changed through a shell. Any unobserved path sets chronology unavailable (`chronologyAllowed: false`). Not to be confused with git's "untracked". |
+| **Write event** *(shared)* | One entry in the hash-chained log of file writes the harness reported, with a sequence number and session/child attribution. The record of ordering for `written_before`. |
+| **Window** *(shared)* | The write events after a starting sequence attributed to one checkpoint's turn (starts after the greatest `windowEnd` of completed `execution` reviews, or 0). The window decides turn attribution only; observation is whole-log. |
+| **Unobserved path** *(shared)* | A changed path with no write event anywhere in the write log, from any session and at any sequence — such as a file changed through a shell. The checkpoint window never decides observation. Any unobserved changed path sets chronology unavailable (`chronologyAllowed: false`). Not to be confused with git's "untracked". |
+| **Checkpoint attempt** *(shared)* | `1` for `execution`/`transition`; `1` or more for `explicit`. A failed or interrupted explicit claim advances to a new attempt and new ID; a completed claim is a duplicate. |
+| **Failed capture** *(shared)* | A checkpoint whose evidence could not be produced. Uses a stable substitute identity, records failure kind `capture`, starts no reviewer, and leaves the window start unchanged; explicit retries follow attempt rules. |
+| **Stale review** *(shared)* | A completed review whose post-review tree ID differs from the captured tree ID. Marked `stale: true` and reported; the report and verdict stand unchanged. |
+| **User settings** *(shared)* | User-owned configuration outside the worktree (e.g. `reviewerProfile`), strict versioned schema, defaults when missing, no per-project override. |
+| **State root** *(shared)* | The per-worktree runtime directory `.opencode/workflow-state/`, self-ignored, holding instances, checkpoints, ledger, incidents, write log and other supervisor state. |
+| **Manifest** *(shared)* | A lock's record of each locked file and its SHA-256 hash. |
 | **Incident** *(shared)* | A failure or skip the supervisor itself records, in `incidents.jsonl` with a kind. The full set as implemented: `findings_wake`, `findings_held_wake`, `findings_rearmed`, `defer_rearmed`, `defer_deadline_forced`, `defer_paused_user_wait`, `steering_escalated`, `minor_report_only`, `review_failed`, `archive_failed`, `archive_unverified`, `informed_scope_violations`, `write_capture_failed`, `write_fence_denied`, `chore_turn_skipped`, `muted_turn_skipped`, `user_driven_stage_skipped`. |
 | **Steering** *(shared)* | Delivering a reviewer's findings, or a pending-transition notice, to the builder. |
 | **Steering budget** *(shared)* | The bounded count of repeat-carrying deliveries before escalation (default 3 per session). A review with no blocking or major findings resets it; new findings always deliver. |
@@ -102,6 +111,8 @@ phase contracts `workflow-supervisor-phase-{2,3,4}.md`, the format
 | **Reopening (sanctioned)** | The priced way to amend a locked test set: a recorded user grant, the RED-entry reset performed by the API, fresh failing-test evidence, and a replaced manifest; side doors refuse while a reopening is open. |
 | **Fail closed** *(shared)* | When configuration is malformed or evidence is missing, deny and report rather than proceed. |
 | **`unknown`** | The third rule result, beside pass and fail: the condition is unprovable (e.g. an unobserved write). Below enforcement it is recorded and denies nothing; in enforcement it denies. Never a guessed verdict. |
+| **Accepted limitation** *(shared)* | A gap the design leaves open, stated in four parts: the goal that still holds, the guarantee given up, the exposure, and the regression boundary. |
+| **Operational guard** *(shared)* | A protection that narrows a gap without closing it, such as a lexical CLI deny rule. Described as an operational guard, never as a security boundary. |
 | **Cooperative-agent limit** *(shared)* | What the supervisor does and does not guarantee. **Preserved:** operational workflow enforcement — ordinary supported actions cannot bypass the declared workflow, and missing evidence or supervisor failure prevents advancement. **Not promised:** resistance to deliberate arbitrary-code evasion — a same-user process can rewrite loaded code, policy, definitions, static permission rules or state. **Exposure:** the builder executing code outside supported tools (tests, scripts, interpreters) or a same-user process with filesystem access. **Still a defect:** any ordinary-path bypass of the declared workflow (a supported RPC, `edit`/`write`, a normal shell command, a documented CLI form). Every limitation stated in these docs carries these four parts. |
 | **Amendment (A*n*)** | A recorded change to a locked contract or test baseline: original wording, new wording, reason, and a fresh run before implementation resumes. |
 
