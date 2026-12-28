@@ -1,6 +1,6 @@
 # Workflow Supervisor — Portable Requirements
 
-Status: revised 2026-12-26. These requirements are harness-agnostic: they
+Status: revised 2026-12-28. These requirements are harness-agnostic: they
 describe what must exist and what must happen, not which host APIs provide it.
 A reference implementation exists for OpenCode V2 (server-plugin form). Where a
 requirement adopted in this revision is not yet met by that implementation, the
@@ -11,7 +11,8 @@ the Companion project's 2026-12-16/20 requirement update. The projects remain
 independent; deliberate divergences are stated where they occur. Implementation
 mechanics and host-port observations that are not requirements live in
 `workflow-supervisor-port-guidance.md`; the OpenCode-specific translation is
-in `workflow-supervisor-opencode-implementation.md`.
+in `workflow-supervisor-opencode-implementation.md`; the adopted format
+philosophy and portability rules are in `workflow-supervisor-format.md`.
 
 ## 1. Purpose
 
@@ -475,6 +476,52 @@ Numbered for traceability. `MUST` and `SHOULD` per RFC 2119.
 - **R-ERR-2** — Errors dedupe by content fingerprint until the input changes.
 - **R-ERR-3** — Configuration errors never invoke a reviewer and never inject
   messages.
+
+### Workflow format and interchange (R-FMT)
+
+The format has two portable halves: workflow definitions and runtime records.
+Both are interchange surfaces across projects and harness implementations; the
+policy, definitions, and contract are the artifacts teammates share through
+version control, while runtime state is local to a worktree and never
+committed.
+
+- **R-FMT-1 — Portable definitions.** A workflow definition is data in the
+  shared format, not harness code. It names path roles and command roles and
+  never contains harness names, host API details, globs, or command lines; the
+  project policy binds the roles. Definitions use stable format versioning,
+  fail closed on unknown fields or versions at every level, and carry no
+  harness extension fields.
+- **R-FMT-2 — Portable runtime records.** The records a second harness needs
+  to take over a worktree are defined by the format: the instance record,
+  lock manifests and transition records, start-rule results, the append-only
+  ledger, and the reviewer report. Evidence, diffs, write events, envelopes,
+  claims, and internal logs are harness-private; a reader never relies on them
+  to continue work and leaves unrecognized files alone. Portable records have
+  UTC whole-second times, atomic writes, append-only chained ledgers, and
+  fail-closed validation of required fields and versions.
+- **R-FMT-3 — Taking over work.** A harness taking over a worktree appends to
+  the existing ledger rather than starting a new one, uses the same instance
+  identity, honors active locks, and keeps unknown ledger kinds opaque.
+  Cooperating harnesses in one worktree serialize state writes through the
+  shared state mutex; a ledger line is never rewritten, including unknown kinds
+  and extension fields.
+- **R-FMT-4 — Extensions.** A harness may add fields to a state record or
+  ledger entry it writes using the `x-<harness>-` namespace (this project:
+  `x-opencode-`). A reader ignores every unknown field in a record and every
+  unknown ledger kind without treating either as an error, and preserves
+  unknown fields when it rewrites a record. The structured review report is
+  closed and allows no extensions. An extension must never be load-bearing:
+  portable rules and gates must not depend on another harness understanding
+  it. If another harness needs the value, it becomes an optional portable
+  field; if only this engine uses it, it belongs in a harness-private record;
+  the `x-` namespace is the last resort for harness-tied data that must travel
+  with a portable record.
+- **R-FMT-5 — Host choices stay at the adapter boundary.** Roots, policy path
+  conventions, user settings, write interception, approval surface, reviewer
+  launch, and similar host mechanisms are documented by each harness adapter,
+  not placed in definitions. An adapter's path or record-shape divergence must
+  be recorded in its format notes and must not make its definitions or shared
+  policy unreadable to another implementation that follows the format.
 
 ## 6. Enforcement gates (R-GAT)
 

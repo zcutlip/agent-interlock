@@ -12,8 +12,10 @@ gap.
 Sources: `docs/claude-port/docs/60-harnesses/claude-code/`,
 `docs/claude-port/docs/50-engine/`, and `docs/claude-port/docs/70-project/` at
 the vendored submodule revision. Portable requirements are in
-`workflow-supervisor-requirements.md`. The OpenCode-specific translation of
-these notes is in `workflow-supervisor-opencode-implementation.md`.
+`workflow-supervisor-requirements.md`; the adopted format and extension
+policy are in `workflow-supervisor-format.md`. The OpenCode-specific
+translation of these notes is in
+`workflow-supervisor-opencode-implementation.md`.
 
 ## 1. Entry points and host adapters
 

@@ -277,6 +277,26 @@ are the mechanism a later unattended design could use. The formal
 `supervision: attended | unattended` setting and `R-UNA` behaviour are not
 adopted; don't describe the current plugin as unattended-capable.
 
+## 16. Workflow-format interchange and extensions
+
+The adopted format design is in `workflow-supervisor-format.md`. The
+OpenCode-specific implementation status:
+
+- **Implemented:** definitions reject unknown fields at every level and are
+  portable role-based data; policy unknown fields reject; ledger entries are
+  append-only and preserve unknown kinds and fields.
+- **Conformance gap:** `readInstance` still rejects unknown fields instead of
+  ignoring and preserving them; proposed fix and locked-suite amendment are
+  recorded in `workflow-supervisor-format.md` and need their own implementation
+  round.
+- **Deliberate divergences:** `.opencode/...` storage paths, `cp-` checkpoint
+  IDs, PID-file state mutex, and blob-copy snapshots; recorded in the format
+  doc with their portability consequences.
+- **Gaps:** structured `report.json` and closed report schema, git-tree-object
+  snapshots, and fully portable checkpoint/state record shapes remain future
+  work; structured records and evidence records are still harness-private
+  formats today.
+
 ## Verification and status rules
 
 - A **probe** item is not a design assumption: capture the host event/session
