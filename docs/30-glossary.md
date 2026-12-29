@@ -104,7 +104,7 @@ than repeated on every row.
 | **Held wake** | A wake withheld because another session in the same folder is active; released when the folder is quiet. |
 | **Defer / deferred run** | A checkpoint held because a background helper is still running the command a gate depends on, with a deadline and a durable record that survives reloads. |
 | **Chore turn** *(shared)* | A turn with no file writes, at least one git-family shell command, and every other tool read-only. Not reviewed automatically unless the policy sets `reviewChoreTurns: true`; an unknown window is not a chore turn, and explicit review still runs (Companion lesson 23 uses the same word). |
-| **No-op turn** *(project-specific)* | A turn that changed no files and ran no shell commands; reviewed claims-only. Read-only non-shell tools may accompany it; with no shell command it is the no-op path, not a chore turn. |
+| **No-op turn** *(project-specific)* | A turn with no file writes, no shell commands, and every non-shell tool read-only; reviewed claims-only. An unknown window is not a no-op. |
 | **Evidence hash / checkpoint ID** *(shared)* | The **evidence hash** is the SHA-256 over the evidence fields excluding provenance and the explicit review question. The **checkpoint ID** for `execution` or `transition` hashes session, trigger, and evidence hash; for `explicit` it additionally includes the normalized typed question and attempt number. Prefixed `cp-` in this implementation, so identical inputs deduplicate while distinct questions or attempts do not. |
 
 ## Modes and authority
