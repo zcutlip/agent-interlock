@@ -186,10 +186,14 @@ Numbered for traceability. `MUST` and `SHOULD` per RFC 2119.
   definition, role bindings for paths and commands, and optional portable
   policy fields: `reviewChoreTurns` (boolean, default false; re-enables
   automatic review of chore turns) and `muteTitles` (array of nonempty
-  session-title patterns, default empty; mutes matching sessions). These are
-  policy fields, never workflow-definition fields, and the adopted format
-  schema accepts them. Reject unknown fields, invalid types, absolute or
-  escaping contract paths, and unsupported versions. No compatibility aliases.
+  session-title patterns, default empty; mutes matching sessions). For
+  `muteTitles`, matching is case-sensitive against the whole session title;
+  `*` matches any run of characters, all other characters are literal, and a
+  missing or non-string title does not match. A session is muted when any
+  pattern matches; an empty list mutes nothing. These are policy fields, never
+  workflow-definition fields, and the adopted format schema accepts them.
+  Reject unknown fields, invalid types, absolute or escaping contract paths,
+  and unsupported versions. No compatibility aliases.
 - **R-ACT-4** — `workflow` names a workflow definition, which is data the
   supervisor interprets with no workflow-specific code. An absent pointer
   gives the `scope-guard` default behavior — contract-only review with no
