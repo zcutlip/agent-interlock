@@ -183,13 +183,13 @@ Numbered for traceability. `MUST` and `SHOULD` per RFC 2119.
 - **R-ACT-3** — An enabled, non-off policy has `enabled` (boolean), `mode`
   (`advisory`, `steer`, or `enforce`), an integer `version`, and `contract` (a
   path relative to and contained in the worktree). It may name a `workflow`
-  definition, role bindings for paths and commands, and optional documented
-  policy options: `reviewChoreTurns` (boolean, default false; re-enables
-  automatic review of chore turns) and `muteTitles` (array of nonempty title
-  patterns, default empty). These options are adapter-level policy fields of
-  this project, not fields of a workflow definition. Reject unknown fields,
-  invalid types, absolute or escaping contract paths, and unsupported versions.
-  No compatibility aliases.
+  definition, role bindings for paths and commands, and optional portable
+  policy fields: `reviewChoreTurns` (boolean, default false; re-enables
+  automatic review of chore turns) and `muteTitles` (array of nonempty
+  session-title patterns, default empty; mutes matching sessions). These are
+  policy fields, never workflow-definition fields, and the adopted format
+  schema accepts them. Reject unknown fields, invalid types, absolute or
+  escaping contract paths, and unsupported versions. No compatibility aliases.
 - **R-ACT-4** — `workflow` names a workflow definition, which is data the
   supervisor interprets with no workflow-specific code. An absent pointer
   gives the `scope-guard` default behavior — contract-only review with no
@@ -241,8 +241,9 @@ Numbered for traceability. `MUST` and `SHOULD` per RFC 2119.
   requires it. Never per-token or per-tool-call review. A **chore turn** — a
   turn with no file writes, at least one git-family shell command, and every
   other tool read-only — is skipped automatically unless the policy sets
-  `reviewChoreTurns: true`; a turn with no shell commands is the no-op path, an
-  unknown or incomplete write-event window is never classified as a chore turn,
+  `reviewChoreTurns: true`. A **no-op turn** has no file writes, no shell
+  commands, and every non-shell tool read-only; it is reviewed claims-only. An
+  unknown or incomplete write-event window is neither a chore turn nor a no-op,
   and an explicit review still runs.
 - **R-OBS-2** — For automatic event-driven observation: resolve the target
   project's policy; if absent or off, return without evidence, reviewer,
