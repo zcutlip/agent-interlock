@@ -143,11 +143,13 @@ a supervised project and denies commands that invoke the CLI:
   is operational exposure, not only a far-away threat: an eager agent
   can follow a documented bypass. How far the repair narrows it is an
   acceptance decision, not a claim of complete shell parsing.
-- **The permission hook fails open on error.** Its catch-all returns
-  without a supervisor denial. Policy absence and no active instance
-  also behave differently from an active enforce-mode instance. These
-  are usability choices, not fail-closed security; each needs its own
-  test and document.
+- **C6 conformance gap — the permission hook fails open on error.** Its
+  catch-all returns without a supervisor denial. Policy absence and no active
+  instance also behave differently from an active enforce-mode instance.
+  Below `enforce` this is recorded as a C6 gap; in `enforce` a failed check
+  must deny under R-GAT-9, so hook-guarded writes cannot claim C6 protection
+  or the `enforce` mode until this path denies. Each branch needs its own test
+  and document.
 - **CLI-denial incidents are best effort.** The incident append has an
   empty rejection handler: a denial does not guarantee an incident
   exists. An unrecorded denied command is a visibility failure, not
