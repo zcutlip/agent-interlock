@@ -37,7 +37,7 @@ steering acknowledgements and re-arm (`supervision.ts`, `steering-acks.jsonl`),
 and the append-only ledgers. Still memory-only in `index.ts`: `activeSessions`,
 `supervisedSessions`, `waitingFindings`, `reviewing`, `mutes`, `heldWakes`,
 `heldWakeTexts`, `sessionDirs`, observer event buffers and per-session queues,
-the playbook cache, and configuration-error dedupe sets.
+the definition cache, and configuration-error dedupe sets.
 
 **OpenCode response:** keep correctness-critical coordination on disk or
 rebuild it from disk on first activity, as `rearmDeliveries` and `rearmDefers`
@@ -133,8 +133,9 @@ equivalent is a dedicated report channel: write the reviewer instructions to
 emit a fixed JSON object (or call a review-report tool if the host can expose
 one to the reviewer only) and validate the exact schema server-side before
 storing it. Persist `report.json` plus the human `report.md`, not prose as the
-machine record. Keep tolerant parsing only as a transitional fallback with
-metrics for parse failures.
+machine record. Missing or schema-invalid structured output is a typed failure
+(`no-report` / `invalid-report`), never a prose verdict; tolerant prose
+parsing is not an end-state fallback.
 
 ### 7a. Envelope file, delivered findings, and verified-rule entries — gap
 
@@ -151,8 +152,11 @@ prompt content also grows with no-op claims and rubrics.
 (reviewer access to state is allowed by the read fence) and prompt the
 reviewer with its evidence/envelope paths; include delivered finding IDs and
 text so repeat marking can be checked; give verified rules their rule ID,
-result, and evidence path rather than a display string. Keep the envelope
-built by a pure function from structured inputs, written once before launch.
+result, and evidence path rather than a display string. Include the required
+`reviewMode` (`checkpoint` | `full`), `provenance`, and follow-up/no-op turn
+markers (`followUp`, `noOp`, with typed-question > follow-up > no-op
+precedence; unknown evidence is never a no-op). Keep the envelope built by a
+pure function from structured inputs, written once before launch.
 
 ### 8. Reviewer failure classification — partial
 
@@ -201,10 +205,12 @@ checkpoints every turn instead of a stable failed-capture identity.
 **OpenCode response:** capture a tree fingerprint (`ctx.vcs.status`/diff or
 `git write-tree` equivalent) before and after a completed review; record
 `stale` on the checkpoint and show it in the report/badge, without discarding
-the verdict. For failed capture, derive a stable identity from session,
-trigger, and last known event sequence (or a stable error class), record
-failure kind `capture`, and let explicit attempts retry it. Do not move the
-window on failure.
+the verdict. For failed capture, use the documented substitute identity: the
+SHA-256 of the ledger-line encoding of
+`{"afterSeq": <window start>, "kind": "capture-failed"}`, combined with
+session and trigger. Never derive it from the latest event sequence or an
+error class. Record failure kind `capture`, and let explicit attempts retry
+it. Do not move the window on failure.
 
 ### 11. User commands, pin checks, reload, cancellation — partial/gap
 
@@ -256,7 +262,7 @@ re-emitting unchanged content. Clear on session end/transition as appropriate.
 This needs tests for first injection, unchanged suppression, and change
 re-injection.
 
-### 14. Approval surface and sandbox — implemented as operational guards, limit remains
+### 14. Approval surface and sandbox — implemented operational guards; C14 limit remains
 
 OpenCode has no C14 user-only authenticated input. Our implementation uses a
 TUI command (`/ws-transition`) plus `server-mode.ts` (authority RPCs refuse
@@ -287,26 +293,35 @@ implementation's conformance status:
 | --- | --- | --- |
 | Policy path | `.opencode/workflow.jsonc` | Adapter path divergence from `.workflow/policy.jsonc`; policy schema rejects unknown fields |
 | Definition paths | `.opencode/workflows/<name>.jsonc`; package built-ins | Adapter path divergence; built-in definitions are portable data |
-| Definition extras | `parts` (host role bindings) and stage `driven` fields accepted | Not in Companion format v1; definitions using them are not portable to another harness (candidate move to policy/adapter or a future portable field) |
+| Definition extras | `parts` (host role bindings) and stage `driven` fields accepted | **Conformance gap:** not in Companion format v1; definitions using them are not portable to another harness (candidate move to policy/adapter or a future portable field) |
 | State root | `.opencode/workflow-state/`, self-ignored | Adapter path divergence; committed artifacts remain policy/definitions/contract only |
-| Instance record | `instances/<id>/instance.json` | Required fields validated; unknown extension fields accepted and preserved are a conformance gap (currently rejected) |
+| Instance record | `instances/<id>/instance.json` | Required fields validated; **conformance gap:** unknown extension fields are rejected instead of ignored and preserved |
 | Ledger | `ledger.jsonl` with `seq`/`at`/`kind`/`prevHash` | Chain verified on append; unknown kinds and fields ignored/preserved; line bytes unchanged |
-| State mutex | PID-file mutex (A8) | Divergence from the Companion `flock`; advisory mutual exclusion for this harness, not cross-harness lock semantics |
+| State mutex | PID-file mutex (A8) | **Interchange conformance gap:** does not interoperate with the Companion's shared `flock`; OpenCode supports sequential takeover only, not concurrent cooperating writers. A second harness must not run concurrently against this state root until a shared mutex protocol exists |
 | Snapshots | Content-hash manifest plus blob copies | Divergence from git tree objects; portable record fields are harness-private here |
-| Checkpoint IDs | `cp-` prefixed hash (contract §5) | Divergence from bare-hex ID; treated as opaque identifier |
-| Reports | `report.md` prose | Structured `report.json` is a required adoption item; current prose parsing is a known gap |
+| Checkpoint IDs | `cp-` prefixed hash (contract §5) | Opaque identifier; format allows any derivation, so the prefix is not an incompatibility |
+| Reports | `report.md` prose | **Conformance gap:** structured `report.json` and the closed report schema are required; current prose parsing is not satisfying R-REP-4 |
 | Extensions | No `x-opencode-` fields written | Ignoring unknown fields in instance records is a conformance gap (currently rejects them); ledger tolerates unknown fields/kinds |
 
-- **Implemented:** definitions reject unknown fields at every level and are
-  portable role-based data; policy unknown fields reject; ledger entries are
-  append-only and preserve unknown kinds and fields.
-- **Conformance gap:** `readInstance` still rejects unknown fields instead of
-  ignoring and preserving them; proposed fix and locked-suite amendment are
-  recorded in [Format and portability](../../20-format/10-format.md) and need
-  their own implementation round.
-- **Deliberate divergences:** `.opencode/...` storage paths, `cp-` checkpoint
-  IDs, PID-file state mutex, and blob-copy snapshots; recorded in the format
-  doc with their portability consequences.
+- **Implemented:** definitions that use only the portable v1 field set reject
+  unknown fields at every level and are portable role-based data; policy
+  unknown fields reject; ledger entries are append-only and preserve unknown
+  kinds and fields.
+- **Definition-schema conformance gap:** acceptance of `parts` and stage
+  `driven` is outside Companion format v1; do not call definitions using them
+  portable. Remove them from definitions (moving host routing/bindings to an
+  adapter-private layer) or propose them as portable fields.
+- **Extension-reader conformance gap:** `readInstance` rejects unknown fields
+  instead of ignoring and preserving them. The proposed fix and locked-suite
+  amendment belong to this harness pass and need their own implementation
+  round.
+- **Interchange conformance gap:** the PID-file mutex is local to this
+  harness. The supported boundary is sequential takeover with no concurrent
+  cooperating writer; concurrent multi-harness operation requires a shared
+  mutex protocol (the Companion `flock` protocol or an equivalent).
+- **Path divergences:** `.opencode/...` storage paths are adapter choices with
+  the portability consequences in the table; they do not make definitions or
+  records portable to a harness using the Companion paths.
 - **Gaps:** structured `report.json` and closed report schema, git-tree-object
   snapshots, and fully portable checkpoint/state record shapes remain future
   work; structured records and evidence records are still harness-private
@@ -333,6 +348,8 @@ requirements adopted in the 2026-12-26 revision.
 | R-REV-6 — failure kinds | Does not yet classify failure kinds or use structured reports. |
 | R-REP-4 — structured report | Still parses reviewer prose for verdicts and findings. |
 | R-STG-4 — reassertion cadence | Currently emits the reminder on every context call. |
+| R-FMT-3 — shared state mutex | PID-file mutex does not interoperate with Companion `flock`; supports sequential takeover only, not concurrent cooperating writers. |
+| R-FMT-4 — extension fields | `readInstance` rejects unknown extension fields instead of ignoring and preserving them. |
 
 ## Verification and status rules
 
