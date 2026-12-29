@@ -341,7 +341,7 @@ requirements adopted in the 2026-12-26 revision.
 
 | Requirement | Current OpenCode status |
 | --- | --- |
-| R-ACT-2 / C6 — policy and definition write denial | Static host permission rules are the primary guard; the plugin permission hook fails open on error ([authority boundary](20-authority-boundary.md)). Hook-guarded writes are a C6 conformance gap and cannot claim `enforce` protection until the failure path denies. |
+| R-ACT-2 / C6 — policy and definition write denial | Plugin permission hook fails open on error, and static host permission rules do not establish policy, definition, and state write denial across all modes, off/manual, and failure paths ([authority boundary](20-authority-boundary.md)). C6 is unsatisfied in every mode; automatic `advisory`/`steer` and C6-dependent manual review are nonconforming as well as `enforce` until every path denies. |
 | R-ACT-8 — user-scoped settings | No dedicated settings file; reviewer identity/profile comes from user-scoped agent configuration. |
 | R-ACT-9 — re-pinning without restart | Not yet wired: the re-pin primitive exists, but no user reload command calls it. |
 | R-ACT-10 — supervisor user commands | No reload command; command registration and testing have not been audited against these clauses. |
