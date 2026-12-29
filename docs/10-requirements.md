@@ -62,8 +62,10 @@ separate questions.
 
 ## 3. Modes
 
-- `off` (or absent policy): no automatic work; no state files. Manual review
-  remains available everywhere.
+- `off` (or absent policy): no automatic work, and no automatic instance or
+  observer state. Manual review remains available everywhere; an explicit
+  manual checkpoint records only its own checkpoint files under the documented
+  state root.
 - `advisory`: automatic checkpoints and a review ledger; no messages to the
   builder, no gates.
 - `steer`: advisory plus attributed findings delivered to the builder and
@@ -109,8 +111,10 @@ absent.
   for: review integrity in every mode.
 - **C6 — Policy and state write denial.** Agents cannot edit the policy,
   workflow definitions, or runtime state through the harness's tools. Needed
-  for: `enforce`; strongly recommended earlier so a builder cannot disable its
-  own supervision.
+  for: every enabled mode (`advisory` and above); without it automatic
+  supervision is not offered. State read protection follows the same mode
+  boundary where the host can enforce it; enforce gates and locks additionally
+  require C11.
 - **C7 — Attributed message injection.** The supervisor can deliver a message
   into the builder session, labeled as supervisor-originated, never presented
   as user input. In attended supervision it is queued without waking an idle
@@ -146,10 +150,10 @@ absent.
 | Capabilities present | Achievable behavior |
 | --- | --- |
 | C2 (child-only) + C5 + C10 | Manual on-demand review command |
-| + C1, C13, C2 (independent), C3, C4 | Automatic advisory checkpoints and ledger |
+| + C1, C6, C13, C2 (independent), C3, C4 | Automatic advisory checkpoints and ledger |
 | + C7 | Steer (single-message delivery) |
 | + C8 | Steer (full: reasserted on later model calls) |
-| + C6, C11, C14 | Enforce (deterministic gates, locks, approvals) |
+| + C11, C14 | Enforce (deterministic gates, locks, approvals) |
 | + C12, and C7 that may wake the builder | Unattended supervision |
 | + C9 | Session-list hygiene (independent of mode) |
 
@@ -164,8 +168,9 @@ Numbered for traceability. `MUST` and `SHOULD` per RFC 2119.
 
 - **R-ACT-1** — Activation is per project, decided by a user-owned policy file
   at a documented project-root-relative path. Absent, `enabled: false`, or
-  `mode: "off"` means no automatic work and no state files; manual review
-  remains available.
+  `mode: "off"` means no automatic work and no automatic instance or observer
+  state; manual review remains available and leaves only its explicit
+  checkpoint files.
 - **R-ACT-2** — The policy is an enforcement boundary, not an agent setting:
   agents MUST be denied edits to it and to workflow definitions (C6), and
   cannot enable, disable, upgrade, or downgrade their own supervision.
@@ -183,7 +188,7 @@ Numbered for traceability. `MUST` and `SHOULD` per RFC 2119.
   with a warning and a ledger record naming the effective mode and default;
   in `enforce` it is a configuration error. Definition resolution searches
   project, user, then built-in tiers with deterministic rules and records the
-  definition pins (§7).
+  definition pins ([format §2](20-format/10-format.md#2-definition-rules)).
 - **R-ACT-5** — Resolve the policy per *target session's* project, not the
   supervisor's installation location. Subdirectory sessions inherit their
   repository's policy; nested repositories are separate boundaries; worktrees
@@ -223,10 +228,17 @@ Numbered for traceability. `MUST` and `SHOULD` per RFC 2119.
 - **R-OBS-1** — Automatic checkpoints trigger on turn completion (C1) in
   enabled projects. Explicit checkpoints run through a user command or tool
   (C10). A transition gate may run its own review rule when the transition
-  requires it. Never per-token or per-tool-call review.
-- **R-OBS-2** — Before any work: resolve the target project's policy; if
-  absent or off, return without evidence, reviewer, message, state write, or
-  gate.
+  requires it. Never per-token or per-tool-call review. A **chore turn** — a
+  turn whose write-event window is known, wrote no files, and ran only
+  git-family commands — is skipped automatically unless the policy re-enables
+  chore-turn review; an unknown or incomplete window is never classified as a
+  chore turn, and an explicit review still runs.
+- **R-OBS-2** — For automatic event-driven observation: resolve the target
+  project's policy; if absent or off, return without evidence, reviewer,
+  message, state write, or gate. This early return does not block an explicit
+  manual review; that review runs under C2/C5/C10 and records only its own
+  checkpoint files under the documented state root, with no automatic
+  observer or instance state.
 - **R-OBS-3** — Checkpoint identity is deterministic and deduplicated. An
   `execution` or `transition` checkpoint identity hashes session, trigger, and
   evidence hash. An `explicit` checkpoint additionally includes its normalized
@@ -297,7 +309,9 @@ Numbered for traceability. `MUST` and `SHOULD` per RFC 2119.
   session's turn changes and the wider working-tree context, evidence and event
   paths, provenance, the stage and rubric when a definition provides them, and
   the rules the supervisor itself verified (first-hand evidence, never builder
-  claims). Follow-up and no-op turn markers retain their documented order.
+  claims). Follow-up and no-op turn markers retain their documented order: a
+  typed question takes precedence, then follow-up, then no-op; an unknown
+  evidence window is never a no-op.
 - **R-EVI-6** — Evidence snapshots use the version-control object store or an
   equivalent deduplicated store rather than file copies inside the worktree, so
   project tooling cannot scan snapshot contents. Limits are explicit: reference
@@ -309,8 +323,9 @@ Numbered for traceability. `MUST` and `SHOULD` per RFC 2119.
   originating from another session are excluded from the user-request record.
   Where the host cannot distinguish scheduled tasks, loop iterations, or
   background subagent reports from typed prompts, the prompt record may hold
-  non-user text; that is an accepted limitation stated in the docs, and the
-  reviewer is told the request is an observation rather than proof of intent.
+  non-user text; that accepted limitation is stated in four parts under
+  Accepted limitations below, and the reviewer is told the request is an
+  observation rather than proof of intent.
   Write events carry the session and, when applicable, the child/subagent
   identity; a malformed or missing required child identity records no write
   event rather than attributing a subagent's write to the parent. Writes
@@ -550,6 +565,47 @@ Requires C6, C11, and C14.
   leaves the recorded stage and protected state unchanged and the transition
   denied. Records the gate does not depend on, such as incidents, are best
   effort and never turn a denial into a grant.
+
+### Accepted limitations (R-GAT-8)
+
+Each limitation below names the goal that still holds, the guarantee given up,
+the exposure, and the regression boundary that would be a bug.
+
+- **Prompt provenance uncertainty.** **Goal preserved:** the reviewer receives
+  the user's request recorded at prompt admission, excluding supervisor
+  command lines and cross-session messages. **Guarantee given up:** every
+  captured request is proven to be user-typed; where the host cannot
+  distinguish scheduled tasks, loop iterations, or background subagent reports
+  from typed prompts, the record may hold non-user text. **Exposure:** the
+  reviewer may treat automated text as user intent. **Regression boundary:**
+  recording a host-marked typed prompt as something else, or allowing a
+  supervisor command line or cross-session message into the request record.
+- **Unobserved shell writes.** **Goal preserved:** chronology rules rely on the
+  durable write-event log, never on a final diff. **Guarantee given up:** every
+  file change is observed; shell commands can change files without a write
+  event. **Exposure:** chronology is unavailable for those paths — recorded as
+  `unknown` below `enforce` and denied where an enforcing rule depends on it.
+  **Regression boundary:** treating an unobserved path as passing chronology
+  or inferring order from a diff.
+- **Cooperative same-user inputs.** **Goal preserved:** ordinary supported
+  actions cannot bypass the declared workflow, and missing evidence or
+  supervisor failure prevents advancement. **Guarantee given up:** resistance
+  to deliberate arbitrary-code evasion; loaded code, policy, definitions,
+  permission rules, state, and the ledger are same-user writable. **Exposure:**
+  a builder executing code outside supported tools, or any same-user process
+  with filesystem access, can rewrite state or append a grant. **Regression
+  boundary:** any ordinary supported path (an RPC, a tool write, a normal
+  shell command, a documented CLI form) bypassing the workflow, or missing
+  evidence failing to block an enforcing gate.
+- **Approval without a user-only surface (C14 absent).** **Goal preserved:**
+  requesting and granting are separate, approvals come from the user's surface
+  where C14 exists, and every grant records its source. **Guarantee given up:**
+  a true user-only authenticated input; operational guards (a private server
+  shape and a lexical CLI deny rule) narrow ordinary paths without
+  authenticating the caller. **Exposure:** a same-user process or agent using
+  a quoting residual or filesystem access can forge or append a grant.
+  **Regression boundary:** any ordinary supported route lets the builder grant
+  its own request, or a grant lands without its recorded source.
 
 ## 6a. Unattended supervision (R-UNA)
 

@@ -1,12 +1,47 @@
 # Workflow Supervisor — Workflow Format and Portability
 
 Status: adopted design. This document states the portable format contract and
-its design philosophy for this project. The normative schema is the Companion
-workflow format version 1 ([definition](../claude-port/docs/20-format/10-definition.md)
-and [instance-and-ledger](../claude-port/docs/20-format/20-instance-and-ledger.md));
-this document records the principles this project adopts and the rules any
-implementation must obey. It is not a build gate record. Harness conformance
-status is documented under [harnesses](../60-harnesses/README.md).
+its design philosophy for this project. It adopts the Companion workflow
+format version 1 data shapes and validation rules by named section:
+
+- `10-definition.md` §§2–6 and §8 for loading and pinning, policy bindings,
+  definition structure, stages, scope, transitions, locks, cycles, start
+  rules, primitives, and validation ([Companion definition](../claude-port/docs/20-format/10-definition.md));
+- `instance-and-ledger.md` §1 (1.1–1.7) for runtime records, the ledger, the
+  review report schema, and extension rules
+  ([Companion records](../claude-port/docs/20-format/20-instance-and-ledger.md)).
+
+It does not adopt the Companion requirements, harness design, or behavioral
+semantics that conflict with the overrides below. Where this document and the
+Companion text disagree, this document wins:
+
+1. **Absent workflow pointer.** A policy with no `workflow` field runs
+   contract-only review with no transition machinery and no implicit instance.
+   The Companion resolves an absent field to the `scope-guard` definition.
+2. **Unresolvable workflow name.** Below `enforce`, an unresolvable name falls
+   back to visible contract-only review with a configuration warning and a
+   ledger record naming the effective mode and default; in `enforce` it is a
+   configuration error. The Companion treats a present but unresolvable name
+   as a configuration error in every mode.
+3. **Grants outside `enforce`.** Clean transitions advance automatically on
+   recorded results in every mode when the transition declares no approval
+   rule, and the user is not summoned to approve a clean gate. The Companion
+   holds transitions for user approval outside `enforce`.
+4. **Failed deterministic rules and locks.** Below `enforce`, a deterministic
+   failure parks the transition as pending for an informed user grant that
+   carries the failing rule IDs; in `enforce`, it denies. Locks are never
+   overridable. A denial for reviewer failure alone is the only approvable
+   override (item 5); deterministic failures are decided by parking below
+   `enforce` or denial in `enforce`, never by an override. The Companion allows
+   an approval to advance a transition after deterministic rules failed; this
+   project narrows that.
+5. **Overrides.** A user approval may override a transition denied for
+   reviewer failure alone, recorded as an override with the failing rule IDs.
+   This is the only override path; it never clears a lock or a deterministic
+   rule.
+
+This document is not a build gate record. Harness conformance status is
+documented under [harnesses](../60-harnesses/README.md).
 
 ## 1. What is portable and why
 
@@ -100,12 +135,15 @@ recognize are left where they are.
 Record rules:
 
 - Times are UTC with whole seconds (`YYYY-MM-DDTHH:MM:SSZ`).
-- Every state write is atomic (temporary file, flush, rename).
-- The ledger is append-only; existing lines are never rewritten, including
-  unknown kinds and extension fields. Before append, the ledger is verified
-  (strict JSON, sequence numbers, previous-line hash, nonempty kind); a corrupt
-  ledger fails closed and is only repaired by the user. A crash-cut final line
-  is truncated and recorded.
+- Every state record other than the ledger is written atomically (temporary
+  file, flush, rename), so a reader sees the old content or the new and never
+  a partial file.
+- The ledger is append-only; appends are not whole-file temporary-file
+  rewrites. Existing lines are never rewritten, including unknown kinds and
+  extension fields. Before append, the ledger is verified (strict JSON,
+  sequence numbers, previous-line hash, nonempty kind); a corrupt ledger fails
+  closed and is only repaired by the user. A crash-cut final line is truncated
+  and recorded, then later appends continue after the last complete line.
 - A reader fails closed on an unsupported version or a malformed required field;
   it ignores fields it does not know and preserves them when rewriting a
   record.

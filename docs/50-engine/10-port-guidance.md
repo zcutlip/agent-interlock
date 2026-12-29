@@ -188,7 +188,10 @@ translation of these notes is in the
   `workingTree` (all changed paths not in `turnChanges`, including context
   from other sessions), `delivered` (delivered findings as `{id, text}`),
   `verifiedRules` (`{id, result, evidence}` entries; evidence path or null),
-  and `stage` (`{name, description}` or null).
+  `stage` (`{name, description}` or null), `reviewMode` (`checkpoint` | `full`),
+  `provenance` (trigger, session ID, capture time), and the turn markers
+  `followUp` and `noOp` (booleans). Marker precedence is typed question, then
+  follow-up, then no-op; an unknown evidence window is never a no-op.
 
 ## 5. Checkpoint engine flow details
 
@@ -254,13 +257,14 @@ translation of these notes is in the
   (mitigations: store diff as a blob or document a per-tool ignore).
 - **Evidence record fields:** base commit (null before first commit), tree ID,
   changed paths with status A/M/D/T in byte order, diff metadata
-  (sha256/bytes/truncated), write-event IDs for the window, unobserved paths
+  (sha256/bytes/truncated), turn diff (optional; absent when turn evidence is
+  unavailable), write-event IDs for the window, unobserved paths
   from the whole log, chronologyAllowed, userPrompt (at/promptId/text/
   truncated), assistantText (text/truncated), contract (path/sha256/text),
-  requested/effective mode, completeness flags (`workingDiff`, `writeEvents`,
-  `userPrompt`, `assistantText`), overall truncated flag, provenance
-  (sessionId, trigger, capturedAt). Exact keys are contract; unknown path/
-  status encoding is a state error.
+  requested/effective mode, completeness flags (`workingDiff`, `turnDiff`,
+  `writeEvents`, `userPrompt`, `assistantText`), overall truncated flag,
+  provenance (sessionId, trigger, capturedAt). Exact keys are contract; unknown
+  path/status encoding is a state error.
 - **Limits in the inspected port:** working diff 2 MiB, prompt 512 KiB,
   assistant text 512 KiB; cut bytes are what files hold, with hashes/byte
   counts describing the cut. Truncation blocks review (failed checkpoint kind
@@ -332,12 +336,15 @@ translation of these notes is in the
   nono's own unsandboxed parent is called supervisor; keep "workflow
   supervisor" distinct, and a host diagnostic hook may trigger on permission
   denial text printed through Bash.
-- **Accepted limitations catalogue** to keep in mind when porting: subprocess
+- **Accepted limitations checklist** for a port: subprocess
   state writes can forge grants; pty approval; lexical Bash fences; same-user
   configuration/plugin writes; untyped prompts in evidence; shell-write blind
   slice; state root plain evidence files reachable by same-user tools; memory
   coordination lost on reload; review stuck on a user-held permission prompt
-  looks like silence without instrumentation.
+  looks like silence without instrumentation. Adopted project limitations and
+  their required four-part statements live in the
+  [requirements](../10-requirements.md); this list is a porting checklist, not
+  a substitute for those statements.
 
 ## 9. Open questions and ideas worth tracking
 
@@ -376,6 +383,9 @@ translation of these notes is in the
 
 ## 10. Deliberate divergences to remember when reading external docs
 
+The adopted format document records the authoritative divergence list in its
+opening section; the porting notes here are reminders, not the contract.
+
 - Our policy is `.opencode/workflow.jsonc`, state `.opencode/workflow-state/`,
   definitions `.opencode/workflows/`; external docs use `.workflow/...` and
   `.claude/...`.
@@ -385,8 +395,11 @@ translation of these notes is in the
 - We advance clean transitions automatically on recorded results in every
   mode when no approval rule is declared; that port holds transitions for user
   approval outside `enforce`.
+- Deterministic failure below `enforce` parks for an informed user grant with
+  the failing rule IDs; `enforce` denies, and locks or failed deterministic
+  rules are never overridden from inside the gate.
 - Our `workflow` policy field names the workflow definition directly; the old
   `playbook` field is rejected, not aliased.
-- Our authority guards (`server-mode.ts`, `cli-guard.ts`) are candidate
+- Our authority guards (`server-mode.ts`, `cli-guard.ts`) are implemented
   operational guards, not a caller-authentication boundary; same-user-writable
   inputs remain the limit.
