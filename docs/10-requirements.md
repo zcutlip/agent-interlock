@@ -64,8 +64,8 @@ separate questions.
 
 - `off` (or absent policy): no automatic work, and no automatic instance or
   observer state. Manual review remains available everywhere; an explicit
-  manual checkpoint records only its own checkpoint files under the documented
-  state root.
+  manual checkpoint writes its checkpoint directory, its ledger entry, and any
+  applicable incident, but no automatic observer or instance state.
 - `advisory`: automatic checkpoints and a review ledger; no messages to the
   builder, no gates.
 - `steer`: advisory plus attributed findings delivered to the builder and
@@ -111,8 +111,11 @@ absent.
   for: review integrity in every mode.
 - **C6 — Policy and state write denial.** Agents cannot edit the policy,
   workflow definitions, or runtime state through the harness's tools. Needed
-  for: every enabled mode (`advisory` and above); without it automatic
-  supervision is not offered. State read protection follows the same mode
+  for: every enabled mode (`advisory` and above) and at the off/manual
+  boundary so an agent cannot write the policy that would enable or upgrade
+  its own supervision; without it automatic supervision is not offered. A
+  denial MUST hold when an enforcing check errors (R-GAT-9); a hook that fails
+  open does not satisfy C6. State read protection follows the same mode
   boundary where the host can enforce it; enforce gates and locks additionally
   require C11.
 - **C7 — Attributed message injection.** The supervisor can deliver a message
@@ -149,13 +152,16 @@ absent.
 
 | Capabilities present | Achievable behavior |
 | --- | --- |
-| C2 (child-only) + C5 + C10 | Manual on-demand review command |
-| + C1, C6, C13, C2 (independent), C3, C4 | Automatic advisory checkpoints and ledger |
+| C2 (child-only) + C5 + C6 + C10 | Manual on-demand review command |
+| + C1, C13, C2 (independent), C3, C4 | Automatic advisory checkpoints and ledger |
 | + C7 | Steer (single-message delivery) |
 | + C8 | Steer (full: reasserted on later model calls) |
 | + C11, C14 | Enforce (deterministic gates, locks, approvals) |
 | + C12, and C7 that may wake the builder | Unattended supervision |
 | + C9 | Session-list hygiene (independent of mode) |
+
+C6 covers every row, including off/manual: an agent must not be able to write
+the policy that would enable or upgrade its own supervision.
 
 A harness without independent sessions (C2) cannot support passive automatic
 review without waking builders; document that limitation rather than hiding it.
@@ -169,17 +175,21 @@ Numbered for traceability. `MUST` and `SHOULD` per RFC 2119.
 - **R-ACT-1** — Activation is per project, decided by a user-owned policy file
   at a documented project-root-relative path. Absent, `enabled: false`, or
   `mode: "off"` means no automatic work and no automatic instance or observer
-  state; manual review remains available and leaves only its explicit
-  checkpoint files.
+  state; manual review remains available and writes its checkpoint directory,
+  ledger entry, and any applicable incident.
 - **R-ACT-2** — The policy is an enforcement boundary, not an agent setting:
   agents MUST be denied edits to it and to workflow definitions (C6), and
   cannot enable, disable, upgrade, or downgrade their own supervision.
 - **R-ACT-3** — An enabled, non-off policy has `enabled` (boolean), `mode`
   (`advisory`, `steer`, or `enforce`), an integer `version`, and `contract` (a
   path relative to and contained in the worktree). It may name a `workflow`
-  definition, role bindings for paths and commands, and documented
-  review/muting options. Reject unknown fields, invalid types, absolute or
-  escaping contract paths, and unsupported versions. No compatibility aliases.
+  definition, role bindings for paths and commands, and optional documented
+  policy options: `reviewChoreTurns` (boolean, default false; re-enables
+  automatic review of chore turns) and `muteTitles` (array of nonempty title
+  patterns, default empty). These options are adapter-level policy fields of
+  this project, not fields of a workflow definition. Reject unknown fields,
+  invalid types, absolute or escaping contract paths, and unsupported versions.
+  No compatibility aliases.
 - **R-ACT-4** — `workflow` names a workflow definition, which is data the
   supervisor interprets with no workflow-specific code. An absent pointer
   gives the `scope-guard` default behavior — contract-only review with no
@@ -229,15 +239,16 @@ Numbered for traceability. `MUST` and `SHOULD` per RFC 2119.
   enabled projects. Explicit checkpoints run through a user command or tool
   (C10). A transition gate may run its own review rule when the transition
   requires it. Never per-token or per-tool-call review. A **chore turn** — a
-  turn whose write-event window is known, wrote no files, and ran only
-  git-family commands — is skipped automatically unless the policy re-enables
-  chore-turn review; an unknown or incomplete window is never classified as a
-  chore turn, and an explicit review still runs.
+  turn with no file writes, at least one git-family shell command, and every
+  other tool read-only — is skipped automatically unless the policy sets
+  `reviewChoreTurns: true`; a turn with no shell commands is the no-op path, an
+  unknown or incomplete write-event window is never classified as a chore turn,
+  and an explicit review still runs.
 - **R-OBS-2** — For automatic event-driven observation: resolve the target
   project's policy; if absent or off, return without evidence, reviewer,
   message, state write, or gate. This early return does not block an explicit
-  manual review; that review runs under C2/C5/C10 and records only its own
-  checkpoint files under the documented state root, with no automatic
+  manual review; that review runs under C2/C5/C6/C10 and writes its checkpoint
+  directory, its ledger entry, and any applicable incident, with no automatic
   observer or instance state.
 - **R-OBS-3** — Checkpoint identity is deterministic and deduplicated. An
   `execution` or `transition` checkpoint identity hashes session, trigger, and
@@ -287,8 +298,8 @@ Numbered for traceability. `MUST` and `SHOULD` per RFC 2119.
   latest assistant text, the contract content and hash, requested and effective
   mode, and provenance (trigger, session ID, time).
 - **R-EVI-2** — Evidence records completeness flags per source (working diff,
-  turn diff, write events, prompt, assistant text). An unavailable or truncated
-  source sets its flag false and is recorded as such — never silently dropped.
+  write events, prompt, assistant text). An unavailable or truncated source
+  sets its flag false and is recorded as such — never silently dropped.
 - **R-EVI-3** — Write-order evidence comes from the durable write-event log,
   never from a final diff. A path is **unobserved** when no write event anywhere
   in the whole log names it; the checkpoint window determines only which events
@@ -600,12 +611,12 @@ the exposure, and the regression boundary that would be a bug.
 - **Approval without a user-only surface (C14 absent).** **Goal preserved:**
   requesting and granting are separate, approvals come from the user's surface
   where C14 exists, and every grant records its source. **Guarantee given up:**
-  a true user-only authenticated input; operational guards (a private server
-  shape and a lexical CLI deny rule) narrow ordinary paths without
-  authenticating the caller. **Exposure:** a same-user process or agent using
-  a quoting residual or filesystem access can forge or append a grant.
-  **Regression boundary:** any ordinary supported route lets the builder grant
-  its own request, or a grant lands without its recorded source.
+  a true user-only authenticated input; operational guards narrow ordinary
+  paths without authenticating the caller. **Exposure:** a same-user process or
+  agent using an unguarded ordinary path or filesystem access can forge or
+  append a grant. **Regression boundary:** any ordinary supported route lets
+  the builder grant its own request, or a grant lands without its recorded
+  source. Concrete host mechanisms are documented by each harness.
 
 ## 6a. Unattended supervision (R-UNA)
 
