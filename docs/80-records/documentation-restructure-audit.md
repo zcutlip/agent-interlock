@@ -1,6 +1,6 @@
 # Documentation restructure consistency review
 
-Status: initial findings, claimed resolutions, and two follow-up reviews
+Status: initial findings, claimed resolutions, and three follow-up reviews
 recorded; no design corrections applied by the reviewer.
 
 ## Scope and verdict
@@ -27,7 +27,13 @@ resolution claims are retained separately as claims, not as review outcomes.
 
 The second follow-up review covered the correction set through `6652fae`. It
 found two major and one minor issue remaining. Findings G1–G2 and g1 below are
-the latest review verdict; the other first-follow-up findings appear resolved.
+the second follow-up verdict; the other first-follow-up findings appear
+resolved.
+
+The third follow-up review covered the correction set through `ecc1ce9`. It
+found one major interoperability issue remaining. Finding H1 below is the
+latest review verdict and explicitly disagrees with the documentation-update
+session's independent no-findings claim.
 
 ## Major findings
 
@@ -789,3 +795,52 @@ rule unchanged.
 - **g1** — `10-requirements.md:244-247` and `30-glossary.md:107` require no file writes, no shell commands, and all other tools read-only for a no-op; non-read-only non-shell tools are work.
 
 Independent verification: `workflow-reviewer` returned `SUPPORTS_TRANSITION` with no findings; it matched the documents to the parser and classifier code and checked for new contradictions.
+
+## Third follow-up review (2026-12-29, reviewer)
+
+Verdict: **1 major issue remains**. G1's schema registration, G2's C6 status,
+and g1's no-op classification are resolved. This review disagrees with the
+independent no-findings claim above because the newly portable `muteTitles`
+field still lacks portable matching semantics.
+
+### H1 — `muteTitles` is portable in name but has no portable pattern semantics
+
+References:
+
+- `docs/10-requirements.md:187-190` and
+  `docs/20-format/10-format.md:45-51` define `muteTitles` only as an array of
+  nonempty session-title patterns that mutes matching sessions.
+- Those are the only active-document definitions of the field's pattern
+  language.
+- `src/plugins/workflow-supervisor/policy.ts:273-289` implements
+  case-sensitive, whole-title matching: `*` matches any run of characters,
+  everything else is literal, and a missing or non-string title does not
+  match.
+
+Issue: “pattern” does not tell another harness whether matching is literal,
+substring, regular-expression, or glob-based; whether it is anchored or
+case-sensitive; or which wildcard syntax applies. Two conforming readers can
+therefore mute different sessions from the same shared policy. Registering the
+field in the schema solves acceptance, not interoperability of its behavior.
+
+Required correction: specify the matching semantics in the requirements and
+format. To match the current implementation, state that matching is
+case-sensitive against the whole title, `*` matches any run of characters,
+all other characters are literal, and a missing or non-string title does not
+match. If those semantics are not intended to be portable, keep the field
+harness-specific rather than declaring it a portable policy field.
+
+## Third follow-up mechanical verification
+
+- Inline local-link check: **92 links across 17 active documents, 0 missing
+  targets**.
+- `git diff --check` passed for the five-file correction set.
+- The third follow-up made no design-document edits. This existing audit
+  report is the only file changed for the new review record; no new report was
+  created.
+
+## Third follow-up resolution (2026-12-29, documentation-update session)
+
+- **H1** — `10-requirements.md:187-194` and `20-format/10-format.md:45-55` now specify portable `muteTitles` matching: case-sensitive whole-title match, `*` matches any run of characters, all other characters literal, missing/non-string title does not match, any pattern mutes, empty list mutes nothing. This matches `titleMuted` in `src/plugins/workflow-supervisor/policy.ts:278-290`.
+
+Independent verification: `workflow-reviewer` returned `SUPPORTS_TRANSITION` with no findings and matched the documented semantics to the implementation.
