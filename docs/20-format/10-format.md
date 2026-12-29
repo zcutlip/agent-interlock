@@ -4,16 +4,19 @@ Status: adopted design. This document states the portable format contract and
 its design philosophy for this project. It adopts the Companion workflow
 format version 1 data shapes and validation rules by named section:
 
-- `10-definition.md` §§2–6 and §8 for loading and pinning, policy bindings,
-  definition structure, stages, scope, transitions, locks, cycles, start
-  rules, primitives, and validation ([Companion definition](../claude-port/docs/20-format/10-definition.md));
+- `10-definition.md` §§2–3 (excluding §3.1), §§4–6, and §8 for loading and
+  pinning, policy bindings, definition structure, stages, scope, transitions,
+  locks, cycles, start rules, primitives, and validation
+  ([Companion definition](../claude-port/docs/20-format/10-definition.md));
 - `instance-and-ledger.md` §1 (1.1–1.7) for runtime records, the ledger, the
   review report schema, and extension rules
   ([Companion records](../claude-port/docs/20-format/20-instance-and-ledger.md)).
 
 It does not adopt the Companion requirements, harness design, or behavioral
-semantics that conflict with the overrides below. Where this document and the
-Companion text disagree, this document wins:
+semantics that conflict with the overrides below. The Companion `supervision:
+attended | unattended` policy field (§3.1) is **not adopted**: `supervision`
+is rejected as an unknown policy field until the unattended axis is adopted.
+Where this document and the Companion text disagree, this document wins:
 
 1. **Absent workflow pointer.** A policy with no `workflow` field runs
    contract-only review with no transition machinery and no implicit instance.
