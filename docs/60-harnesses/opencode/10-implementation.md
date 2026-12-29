@@ -134,8 +134,8 @@ emit a fixed JSON object (or call a review-report tool if the host can expose
 one to the reviewer only) and validate the exact schema server-side before
 storing it. Persist `report.json` plus the human `report.md`, not prose as the
 machine record. Missing or schema-invalid structured output is a typed failure
-(`no-report` / `invalid-report`), never a prose verdict; tolerant prose
-parsing is not an end-state fallback.
+(`no-report` / `invalid-report`); parsing prose for verdicts or findings is
+prohibited during migration and in the end state.
 
 ### 7a. Envelope file, delivered findings, and verified-rule entries — gap
 
@@ -297,7 +297,7 @@ implementation's conformance status:
 | State root | `.opencode/workflow-state/`, self-ignored | Adapter path divergence; committed artifacts remain policy/definitions/contract only |
 | Instance record | `instances/<id>/instance.json` | Required fields validated; **conformance gap:** unknown extension fields are rejected instead of ignored and preserved |
 | Ledger | `ledger.jsonl` with `seq`/`at`/`kind`/`prevHash` | Chain verified on append; unknown kinds and fields ignored/preserved; line bytes unchanged |
-| State mutex | PID-file mutex (A8) | **Interchange conformance gap:** does not interoperate with the Companion's shared `flock`; OpenCode supports sequential takeover only, not concurrent cooperating writers. A second harness must not run concurrently against this state root until a shared mutex protocol exists |
+| State mutex | PID-file mutex (A8) | **Interchange conformance gap:** does not interoperate with the Companion's shared `flock`; concurrent cooperating writers are unsupported, and sequential takeover is not yet supported until the other conformance gaps close |
 | Snapshots | Content-hash manifest plus blob copies | Divergence from git tree objects; portable record fields are harness-private here |
 | Checkpoint IDs | `cp-` prefixed hash (contract §5) | Opaque identifier; format allows any derivation, so the prefix is not an incompatibility |
 | Reports | `report.md` prose | **Conformance gap:** structured `report.json` and the closed report schema are required; current prose parsing is not satisfying R-REP-4 |
@@ -316,12 +316,17 @@ implementation's conformance status:
   amendment belong to this harness pass and need their own implementation
   round.
 - **Interchange conformance gap:** the PID-file mutex is local to this
-  harness. The supported boundary is sequential takeover with no concurrent
-  cooperating writer; concurrent multi-harness operation requires a shared
-  mutex protocol (the Companion `flock` protocol or an equivalent).
-- **Path divergences:** `.opencode/...` storage paths are adapter choices with
-  the portability consequences in the table; they do not make definitions or
-  records portable to a harness using the Companion paths.
+  harness. Concurrent cooperating writers are unsupported. Sequential takeover
+  is **not yet supported** while the other conformance gaps above remain
+  (extension-preserving readers, structured reports, snapshots, portable record
+  shapes); claim it only once those are closed. A shared mutex protocol (the
+  Companion `flock` or an equivalent) is required for either.
+- **Path divergences:** `.opencode/...` storage paths are adapter choices that
+  change discovery location, not data portability. A harness using Companion
+  roots can be configured to discover the files there; conformant definition
+  and record contents remain portable. The actual portability limitations are
+  the `parts`/`driven` definition fields, the record-shape gaps, and
+  extension-preservation gaps.
 - **Gaps:** structured `report.json` and closed report schema, git-tree-object
   snapshots, and fully portable checkpoint/state record shapes remain future
   work; structured records and evidence records are still harness-private
@@ -336,6 +341,7 @@ requirements adopted in the 2026-12-26 revision.
 
 | Requirement | Current OpenCode status |
 | --- | --- |
+| R-ACT-2 / C6 — policy and definition write denial | Static host permission rules are the primary guard; the plugin permission hook fails open on error ([authority boundary](20-authority-boundary.md)). Hook-guarded writes are a C6 conformance gap and cannot claim `enforce` protection until the failure path denies. |
 | R-ACT-8 — user-scoped settings | No dedicated settings file; reviewer identity/profile comes from user-scoped agent configuration. |
 | R-ACT-9 — re-pinning without restart | Not yet wired: the re-pin primitive exists, but no user reload command calls it. |
 | R-ACT-10 — supervisor user commands | No reload command; command registration and testing have not been audited against these clauses. |
@@ -348,7 +354,7 @@ requirements adopted in the 2026-12-26 revision.
 | R-REV-6 — failure kinds | Does not yet classify failure kinds or use structured reports. |
 | R-REP-4 — structured report | Still parses reviewer prose for verdicts and findings. |
 | R-STG-4 — reassertion cadence | Currently emits the reminder on every context call. |
-| R-FMT-3 — shared state mutex | PID-file mutex does not interoperate with Companion `flock`; supports sequential takeover only, not concurrent cooperating writers. |
+| R-FMT-3 — shared state mutex | PID-file mutex does not interoperate with Companion `flock`; concurrent cooperating writers unsupported and sequential takeover not yet supported until other gaps close. |
 | R-FMT-4 — extension fields | `readInstance` rejects unknown extension fields instead of ignoring and preserving them. |
 
 ## Verification and status rules
