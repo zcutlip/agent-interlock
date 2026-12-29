@@ -18,14 +18,15 @@
 ## Layout
 - `src/plugins/workflow-supervisor/` — plugin modules with colocated `*.test.ts` suites. Locked suites are hash-pinned in the Phase 4 contract: never edit them; change them only by recorded amendment with a fresh run.
 - `src/plugins/workflow-supervisor/workflows/` — the four built-in playbooks as shipped fixtures. `skills/definition-authoring/` — the definition-authoring skill.
-- `docs/glossary.md` — the project's vocabulary: one meaning per term, words to avoid. Read it before writing docs.
-- `docs/phase-ratchet/` — phase contracts, the build plan, per-increment gate files. The gap audit is the decisions record; the challenges log is the harness-agnostic transfer log.
+- `docs/30-glossary.md` — the project's vocabulary: one meaning per term, words to avoid. Read it before writing docs.
+- `docs/README.md` — the documentation map. Active layers: `docs/10-requirements.md`, `docs/20-format/`, `docs/50-engine/`, `docs/60-harnesses/opencode/`, `docs/70-project/`; records: `docs/80-records/`; reference: `docs/90-reference/`.
+- `docs/80-records/` — phase contracts, build plans, audits, per-increment and repair gate files, and decision records; the historical container is no longer `phase-ratchet`. `docs/90-reference/10-challenges.md` is the harness-agnostic transfer log.
 - `docs/claude-port/` is a git submodule (the Companion's full document set); `docs/assets/` is a gitignored packaging input — present on disk, untracked by design.
-- `.opencode/workflow-review/` is transient evidence I write for reviewers (gitignored). Verdicts live in `docs/phase-ratchet/` gate files, never there.
+- `.opencode/workflow-review/` is transient evidence I write for reviewers (gitignored). Verdicts live in `docs/80-records/` gate files, never there.
 
 ## Build ritual (Phase 4)
-- One increment at a time, never bundled: RED suite → independent review → lock → implementation → independent review of the implementation. Order and done-criteria live in `docs/phase-ratchet/workflow-supervisor-phase-4-plan.md` (accepted, 11 increments).
-- Build-process vocabulary (conversation, not product terms — not in `docs/glossary.md`):
+- One increment at a time, never bundled: RED suite → independent review → lock → implementation → independent review of the implementation. Order and done-criteria live in `docs/80-records/workflow-supervisor-phase-4-plan.md` (accepted, 11 increments).
+- Build-process vocabulary (conversation, not product terms — not in `docs/30-glossary.md`):
   - **Phase** — 1–5 (1 on-demand review, 2 observation, 3 steering, 4 deterministic gates, 5 reliability).
   - **Increment** — the gated unit ("phase 4, increment 8"); the authority work is a **repair increment**.
   - **Step** — where an increment currently stands: `contract` → `RED` → `RED review` → `lock` → `implementation` → `implementation review` → `commit round` (the user's). RED, not a "stage" — stage means a workflow definition's named step (`red`, `green`, `refactor`) and is reserved for that.

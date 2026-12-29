@@ -1,13 +1,13 @@
-# Workflow Supervisor — OpenCode Implementation Translation
+# OpenCode Implementation Translation
 
-Status: working implementation spec, 2026-12-26. This is the OpenCode-specific
-translation of the problems and mitigations in
-`workflow-supervisor-port-guidance.md`. It is not a portable requirement (see
-`workflow-supervisor-requirements.md`) and not a Phase 4 gate contract. It
-records likely OpenCode manifestations, the OpenCode-specific response, and
-what the plugin does today. Status tags: **implemented**, **partial**, **gap**
-(proposed here), **probe** (host behaviour must be verified before relying on
-it). Code changes still go through the normal increment/gate ritual.
+Status: working implementation spec. This is the OpenCode-specific translation
+of the problems and mitigations in the [port guidance](../../50-engine/10-port-guidance.md).
+It is not a portable requirement (see [requirements](../../10-requirements.md))
+and not a Phase 4 gate contract. It records likely OpenCode manifestations, the
+OpenCode-specific response, and what the plugin does today. Status tags:
+**implemented**, **partial**, **gap** (proposed here), **probe** (host behaviour
+must be verified before relying on it). Code changes still go through the
+normal increment/gate ritual.
 
 ## Mapping
 
@@ -264,7 +264,7 @@ outside a private `--standalone` server argument shape) and `cli-guard.ts`
 (lexical denial of agent shell invocations of the opencode CLI, with recorded
 incident), while same-user-writable config, code, state and service.json
 remain the cooperative-agent limitation documented in
-`workflow-supervisor-authority-boundary.md`. This is the OpenCode translation
+`20-authority-boundary.md`. This is the OpenCode translation
 of the external layering; nono-style signing, command policies, rollback and
 audit-integrity remain optional host upgrades only, not adopted as plugin
 requirements.
@@ -279,16 +279,31 @@ adopted; don't describe the current plugin as unattended-capable.
 
 ## 16. Workflow-format interchange and extensions
 
-The adopted format design is in `workflow-supervisor-format.md`. The
-OpenCode-specific implementation status:
+The adopted portable format rules are in
+[Format and portability](../../20-format/10-format.md). The OpenCode
+implementation's conformance status:
+
+| Area | OpenCode implementation | Status / note |
+| --- | --- | --- |
+| Policy path | `.opencode/workflow.jsonc` | Adapter path divergence from `.workflow/policy.jsonc`; policy schema rejects unknown fields |
+| Definition paths | `.opencode/workflows/<name>.jsonc`; package built-ins | Adapter path divergence; built-in definitions are portable data |
+| Definition extras | `parts` (host role bindings) and stage `driven` fields accepted | Not in Companion format v1; definitions using them are not portable to another harness (candidate move to policy/adapter or a future portable field) |
+| State root | `.opencode/workflow-state/`, self-ignored | Adapter path divergence; committed artifacts remain policy/definitions/contract only |
+| Instance record | `instances/<id>/instance.json` | Required fields validated; unknown extension fields accepted and preserved are a conformance gap (currently rejected) |
+| Ledger | `ledger.jsonl` with `seq`/`at`/`kind`/`prevHash` | Chain verified on append; unknown kinds and fields ignored/preserved; line bytes unchanged |
+| State mutex | PID-file mutex (A8) | Divergence from the Companion `flock`; advisory mutual exclusion for this harness, not cross-harness lock semantics |
+| Snapshots | Content-hash manifest plus blob copies | Divergence from git tree objects; portable record fields are harness-private here |
+| Checkpoint IDs | `cp-` prefixed hash (contract §5) | Divergence from bare-hex ID; treated as opaque identifier |
+| Reports | `report.md` prose | Structured `report.json` is a required adoption item; current prose parsing is a known gap |
+| Extensions | No `x-opencode-` fields written | Ignoring unknown fields in instance records is a conformance gap (currently rejects them); ledger tolerates unknown fields/kinds |
 
 - **Implemented:** definitions reject unknown fields at every level and are
   portable role-based data; policy unknown fields reject; ledger entries are
   append-only and preserve unknown kinds and fields.
 - **Conformance gap:** `readInstance` still rejects unknown fields instead of
   ignoring and preserving them; proposed fix and locked-suite amendment are
-  recorded in `workflow-supervisor-format.md` and need their own implementation
-  round.
+  recorded in [Format and portability](../../20-format/10-format.md) and need
+  their own implementation round.
 - **Deliberate divergences:** `.opencode/...` storage paths, `cp-` checkpoint
   IDs, PID-file state mutex, and blob-copy snapshots; recorded in the format
   doc with their portability consequences.
@@ -307,5 +322,5 @@ OpenCode-specific implementation status:
 - An **implemented** item still carries its `git diff --check` and suite status
   from the normal workflow; this document does not run tests by itself.
 - The portable rule each translation serves is in
-  `workflow-supervisor-requirements.md`; the external mechanics are in
-  `workflow-supervisor-port-guidance.md`.
+  [Requirements](../../10-requirements.md); the external mechanics are in
+  [Port guidance](../../50-engine/10-port-guidance.md).

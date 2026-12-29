@@ -1,25 +1,23 @@
 # Glossary
 
-Status: draft, revised 2026-12-28. One meaning per term. Where a word carries more
+Status: draft. One meaning per term. Where a word carries more
 than one sense in this project, the entry says which sense the documents
 use and which words to use for the others. The Companion design keeps the
-same discipline (`docs/claude-port/docs/30-glossary.md`); terms shared with it
+same discipline ([`docs/claude-port/docs/30-glossary.md`](claude-port/docs/30-glossary.md)); terms shared with it
 are marked *(shared)* and **follow the Companion's wording — it is
 authoritative for concepts common to any harness**. A term only this
 project uses is marked *(project-specific)* with the reason it exists.
 
-Specified in: requirements `workflow-supervisor-requirements.md`, the
-phase contracts `workflow-supervisor-phase-{2,3,4}.md`, the port guidance
-`workflow-supervisor-port-guidance.md`, the format
-`workflow-supervisor-format.md`, the OpenCode translation
-`workflow-supervisor-opencode-implementation.md`, the Companion definition
-`docs/claude-port/docs/20-format/10-definition.md`, the plugin
+Specified in: [requirements](10-requirements.md), the
+[phase contracts](80-records/README.md), the [port guidance](50-engine/10-port-guidance.md), the [format](20-format/10-format.md),
+the [OpenCode implementation](60-harnesses/opencode/10-implementation.md), the Companion definition
+[`docs/claude-port/docs/20-format/10-definition.md`](claude-port/docs/20-format/10-definition.md), the plugin
 `src/plugins/workflow-supervisor/`.
 
 Entries state the adopted design vocabulary. Where the current OpenCode
 implementation lags, its gaps are tracked in
-`workflow-supervisor-opencode-implementation.md` rather than repeated on
-every row.
+[the OpenCode implementation](60-harnesses/opencode/10-implementation.md) rather
+than repeated on every row.
 
 ## Actors
 
@@ -76,7 +74,7 @@ every row.
 | **Increment review** | The build-process gate over one Phase 4 increment's RED suite or implementation. Not a transition gate — see Words to avoid. |
 | **Gate** *(shared)* | The whole mechanism deciding whether a transition may proceed: its rules, the implicit scope and lock checks, and the approval requirement together. Never one hook or one check. |
 | **Verdict** *(shared)* | The reviewer's one-word result: `SUPPORTS_TRANSITION`, `CONCERNS`, `INSUFFICIENT_EVIDENCE`, or `NOT_REQUESTED` (and the stored outcomes `clean`, `concerns`, `insufficient`, `supports`, `failed`, `unknown`). Input to a gate's judgment; never a grant or state change. |
-| **Authority** *(project term)* | The separation of requesting from granting: the builder may request an instance start or a transition; a separate authority grants it — the user interactively, or gate code automatically when the declared rules are clean. Grant authority is distinct from deterministic rules, reviewer advice, and host authentication (the API password). Candidate operational guards narrow the host paths that carry the grant lever — `workflowStart`/`workflowTransition` refuse outside a private `--standalone` argument shape (`server-mode.ts`), and agents are denied the opencode CLI (`cli-guard.ts`) — but they do not authenticate the caller. Evidence and residuals: `workflow-supervisor-authority-boundary.md`. |
+| **Authority** *(project term)* | The separation of requesting from granting: the builder may request an instance start or a transition; a separate authority grants it — the user interactively, or gate code automatically when the declared rules are clean. Grant authority is distinct from deterministic rules, reviewer advice, and host authentication (the API password). Candidate operational guards narrow the host paths that carry the grant lever — `workflowStart`/`workflowTransition` refuse outside a private `--standalone` argument shape (`server-mode.ts`), and agents are denied the opencode CLI (`cli-guard.ts`) — but they do not authenticate the caller. Evidence and residuals: `60-harnesses/opencode/20-authority-boundary.md`. |
 | **Finding** *(shared)* | One deviation in a report: severity, requirement, evidence, deviation, minimum correction. Severity is keyed to consequence: **blocking** (a wrongly granted transition or violated lock), **major** (could mislead a gate decision or force rework), **minor** (everything else). |
 | **Severity** *(shared)* | How much a finding matters, keyed to consequence: **blocking**, **major**, or **minor** (see Finding). Only blocking and major findings are delivered to the builder; minor findings live in the report. |
 | **Machinery gap** | A finding whose minimum correction the machinery cannot deliver; named a machinery gap, never a builder failure. |
@@ -143,7 +141,7 @@ every row.
 | **Step** | Where an increment currently stands in the build ritual: `contract` → `RED` → `RED review` → `lock` → `implementation` → `implementation review` → `commit round`. Status answers use it (e.g. "RED for phase 4, increment 8"). Not a workflow stage. |
 | **RED / GREEN / REFACTOR** | Both the tdd workflow stages and the build-increment gates borrowing the names. Context says which; in build docs say "increment RED" or "increment implementation". |
 | **Lock (build)** | The recorded SHA-256 of a suite accepted as a fixed baseline. Distinct from the file-freeze lock inside a workflow; context says "locked suite" vs "role lock". |
-| **Gate file** | The durable record of one increment's or repair increment's review rounds (`docs/phase-ratchet/*gate*.md`). |
+| **Gate file** | The durable record of one increment's or repair increment's review rounds (`docs/80-records/*gate*.md`). |
 | **Evidence file** | Transient reviewer input (`.opencode/workflow-review/`, gitignored), never a verdict record. |
 
 ## Words to avoid

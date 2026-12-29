@@ -1,6 +1,6 @@
 # Workflow Supervisor — Portable Requirements
 
-Status: revised 2026-12-28. These requirements are harness-agnostic: they
+Status: draft. These requirements are harness-agnostic: they
 describe what must exist and what must happen, not which host APIs provide it.
 A reference implementation exists for OpenCode V2 (server-plugin form). Where a
 requirement adopted in this revision is not yet met by that implementation, the
@@ -9,10 +9,10 @@ requirement says so explicitly.
 They were first written 2026-11-19 and revised against the current design and
 the Companion project's 2026-12-16/20 requirement update. The projects remain
 independent; deliberate divergences are stated where they occur. Implementation
-mechanics and host-port observations that are not requirements live in
-`workflow-supervisor-port-guidance.md`; the OpenCode-specific translation is
-in `workflow-supervisor-opencode-implementation.md`; the adopted format
-philosophy and portability rules are in `workflow-supervisor-format.md`.
+mechanics and host-port observations that are not requirements live in the
+[port guidance](50-engine/10-port-guidance.md); the OpenCode-specific translation is
+in the [OpenCode implementation](60-harnesses/opencode/10-implementation.md); the adopted format
+philosophy and portability rules are in the [format](20-format/10-format.md).
 
 ## 1. Purpose
 

@@ -1,6 +1,6 @@
-# Workflow Supervisor — Harness Port Guidance
+# Harness Port Guidance
 
-Status: working reference, 2026-12-26. This document captures the
+Status: working reference. This document captures the
 implementation mechanics, host observations, spike results, and open questions
 from the Companion's updated Claude Code documents that do not belong in the
 portable requirements. It is advisory reference for a harness port, not a
@@ -12,10 +12,10 @@ gap.
 Sources: `docs/claude-port/docs/60-harnesses/claude-code/`,
 `docs/claude-port/docs/50-engine/`, and `docs/claude-port/docs/70-project/` at
 the vendored submodule revision. Portable requirements are in
-`workflow-supervisor-requirements.md`; the adopted format and extension
-policy are in `workflow-supervisor-format.md`. The OpenCode-specific
-translation of these notes is in
-`workflow-supervisor-opencode-implementation.md`.
+[Requirements](../10-requirements.md); the adopted format and extension
+policy are in [Format](../20-format/10-format.md). The OpenCode-specific
+translation of these notes is in the
+[OpenCode implementation](../60-harnesses/opencode/10-implementation.md).
 
 ## 1. Entry points and host adapters
 

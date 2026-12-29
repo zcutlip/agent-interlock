@@ -1,12 +1,12 @@
 # Workflow Supervisor — Workflow Format and Portability
 
-Status: adopted design, 2026-12-28. This document states the portable format
-contract and its design philosophy for this project. The normative schema is
-the Companion workflow format version 1
-(`docs/claude-port/docs/20-format/10-definition.md` and
-`20-instance-and-ledger.md`); this document records the principles we adopt,
-the rules our OpenCode implementation must obey, and where our implementation
-deliberately differs. It is not a build gate record.
+Status: adopted design. This document states the portable format contract and
+its design philosophy for this project. The normative schema is the Companion
+workflow format version 1 ([definition](../claude-port/docs/20-format/10-definition.md)
+and [instance-and-ledger](../claude-port/docs/20-format/20-instance-and-ledger.md));
+this document records the principles we adopt and the rules our OpenCode
+implementation must obey. It is not a build gate record. OpenCode conformance
+status lives with the [OpenCode implementation](../60-harnesses/opencode/10-implementation.md).
 
 ## 1. What is portable and why
 
@@ -152,27 +152,8 @@ is mandatory: the current `readInstance` still rejects unknown fields instead
 of ignoring and preserving them, so that is a conformance gap recorded for a
 later implementation round, not current behavior.
 
-## 5. OpenCode implementation status
+## 5. Harness conformance
 
-What the OpenCode plugin implements now and where it deliberately differs from
-the Companion format’s paths/records:
-
-| Area | OpenCode implementation | Status / note |
-| --- | --- | --- |
-| Policy path | `.opencode/workflow.jsonc` | Adapter path divergence from `.workflow/policy.jsonc`; policy schema rejects unknown fields |
-| Definition paths | `.opencode/workflows/<name>.jsonc`; package built-ins | Adapter path divergence; built-in definitions are portable data |
-| Definition extras | `parts` (host role bindings) and stage `driven` fields accepted | Not in Companion format v1; definitions using them are not portable to another harness (candidate move to policy/adapter or a future portable field) |
-| State root | `.opencode/workflow-state/`, self-ignored | Adapter path divergence; committed artifacts remain policy/definitions/contract only |
-| Instance record | `instances/<id>/instance.json` | Required fields validated; unknown extension fields accepted and preserved are a conformance gap (currently rejected) |
-| Ledger | `ledger.jsonl` with `seq`/`at`/`kind`/`prevHash` | Chain verified on append; unknown kinds and fields ignored/preserved; line bytes unchanged |
-| State mutex | PID-file mutex (A8) | Divergence from the Companion `flock`; advisory mutual exclusion for this harness, not cross-harness lock semantics |
-| Snapshots | Content-hash manifest plus blob copies | Divergence from git tree objects; portable record fields are harness-private here |
-| Checkpoint IDs | `cp-` prefixed hash (contract §5) | Divergence from bare-hex ID; treated as opaque identifier |
-| Reports | `report.md` prose | Structured `report.json` is a required adoption item; current prose parsing is a known gap |
-| Extensions | No `x-opencode-` fields written | Ignoring unknown fields in instance records is a conformance gap (currently rejects them); ledger tolerates unknown fields/kinds |
-
-Open implementation items tracked in `workflow-supervisor-opencode-implementation.md`
-(extension-aware readers for remaining records, structured reports, git-object
-snapshot capture, mutex compatibility, and portable record shapes) do not
-invalidate the design rules above; they are the work of bringing this
-implementation into fuller conformance.
+This document specifies portable rules only. The OpenCode implementation's
+current conformance status, including recorded gaps and differences, is in the
+[OpenCode implementation §16](../60-harnesses/opencode/10-implementation.md#16-workflow-format-interchange-and-extensions).

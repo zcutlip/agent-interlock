@@ -3,7 +3,7 @@
 Goal: the workflow supervisor installs from a single published package with
 no companion files the consumer maintains by hand. Status: packaging
 started — increment 1 (doctor) implemented and gated 2026-12-18
-(`docs/phase-ratchet/workflow-supervisor-packaging.md`); installer next.
+([packaging record](../80-records/workflow-supervisor-packaging.md)); installer next.
 Interim is machine-local symlinks (plugin dir + reviewer agent into the
 live config); see project README.
 

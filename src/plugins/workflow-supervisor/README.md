@@ -35,7 +35,7 @@ repository root:
   In a supervised project the shell fence also denies agent invocations of
   the opencode CLI (`cli-guard.ts`). Both are candidate operational guards,
   not caller authentication; evidence and residuals:
-  `docs/phase-ratchet/workflow-supervisor-authority-boundary.md`.
+  `docs/60-harnesses/opencode/20-authority-boundary.md`.
 
 Automatic checkpoints fire on every `session.execution.succeeded` in an
 enabled project. Explicit checkpoints are available through the `checkpoint`
@@ -147,6 +147,6 @@ assuming this part broke after an OpenCode upgrade.
 
 ## Docs
 
-- `docs/phase-ratchet/workflow-supervisor.md` — overall plan and phase status.
-- `docs/phase-ratchet/workflow-supervisor-phase-2.md` — observation contract.
-- `docs/phase-ratchet/workflow-supervisor-phase-3.md` — steering contract.
+- `docs/80-records/workflow-supervisor.md` — overall plan and phase status.
+- `docs/80-records/workflow-supervisor-phase-2.md` — observation contract.
+- `docs/80-records/workflow-supervisor-phase-3.md` — steering contract.
