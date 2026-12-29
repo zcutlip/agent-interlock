@@ -46,9 +46,13 @@ Where this document and the Companion text disagree, this document wins:
    bindings, the adopted policy schema accepts two optional fields:
    `reviewChoreTurns` (boolean, default `false`; re-enables automatic review
    of chore turns) and `muteTitles` (array of nonempty session-title patterns,
-   default empty; mutes matching sessions). They are policy fields, never
-   workflow-definition fields, and a reader of this format accepts them;
-   unknown policy fields otherwise fail closed.
+   default empty; mutes matching sessions). `muteTitles` matching is
+   case-sensitive against the whole session title; `*` matches any run of
+   characters, all other characters are literal, and a missing or non-string
+   title does not match; a session is muted when any pattern matches, and an
+   empty list mutes nothing. These are policy fields, never workflow-definition
+   fields, and a reader of this format accepts them; unknown policy fields
+   otherwise fail closed.
 
 This document is not a build gate record. Harness conformance status is
 documented under [harnesses](../60-harnesses/README.md).
