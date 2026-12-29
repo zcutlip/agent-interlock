@@ -103,8 +103,8 @@ than repeated on every row.
 | **Wake** *(project-specific)* | A synthetic message with `resume: true` that starts an idle builder's turn to act on delivered findings. Delegate episodes only; collab never wakes. The Companion describes the act (and its host mechanism) without a single term. |
 | **Held wake** | A wake withheld because another session in the same folder is active; released when the folder is quiet. |
 | **Defer / deferred run** | A checkpoint held because a background helper is still running the command a gate depends on, with a deadline and a durable record that survives reloads. |
-| **Chore turn** *(shared)* | A turn whose write-event window is known, wrote no files, and ran only git-family commands. Not reviewed automatically unless policy re-enables chore-turn review; an unknown window is not a chore turn, and explicit review still runs (Companion lesson 23 uses the same word). |
-| **No-op turn** *(project-specific)* | A turn that changed no files; reviewed claims-only. |
+| **Chore turn** *(shared)* | A turn with no file writes, at least one git-family shell command, and every other tool read-only. Not reviewed automatically unless the policy sets `reviewChoreTurns: true`; an unknown window is not a chore turn, and explicit review still runs (Companion lesson 23 uses the same word). |
+| **No-op turn** *(project-specific)* | A turn that changed no files and ran no shell commands; reviewed claims-only. Read-only non-shell tools may accompany it; with no shell command it is the no-op path, not a chore turn. |
 | **Evidence hash / checkpoint ID** *(shared)* | The **evidence hash** is the SHA-256 over the evidence fields excluding provenance and the explicit review question. The **checkpoint ID** for `execution` or `transition` hashes session, trigger, and evidence hash; for `explicit` it additionally includes the normalized typed question and attempt number. Prefixed `cp-` in this implementation, so identical inputs deduplicate while distinct questions or attempts do not. |
 
 ## Modes and authority
@@ -112,7 +112,7 @@ than repeated on every row.
 | Term | Meaning |
 | --- | --- |
 | **Mode** *(shared)* | How much authority the supervisor has: `off`, `advisory`, `steer`, `enforce`. |
-| **Review mode** *(shared)* | What the reviewer is asked to judge: `checkpoint` for the current turn's changes against the stage rubric, or `full` for an explicit base-to-HEAD audit. Distinct from Mode, which governs authority. |
+| **Review mode** *(shared)* | What the reviewer is asked to judge: `checkpoint` for current working-tree changes against the contract and the applicable stage rubric when a definition provides one (including explicit and contract-only reviews), or `full` for an explicit base-to-HEAD audit. Distinct from Mode, which governs authority. |
 | **Requested vs effective mode** *(shared)* | What the policy asks for and what the implementation actually delivers. A mode is never claimed beyond what is implemented. |
 | **Informed advisory** *(project-specific)* | Our name for advisory with a definition present: the same evaluation code behind an `enforced` flag, results recorded `enforced: false`, stage rubrics and rule results in the envelope, transitions requestable with results attached. The Companion specifies the same behavior in its modes table without naming it. |
 | **Episode / collab / delegate** *(project-specific)* | Our names for the per-session authority switch. **Delegate** (default): per-turn review, findings deliver and may wake. **Collab**: review paused, findings route to the user. Manual-on, reset at stage boundaries. The Companion describes the same switch as the user-held "I'm driving" control (lessons row 1) without naming a vocabulary. |
