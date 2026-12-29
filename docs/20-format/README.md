@@ -11,6 +11,6 @@ Read in this order:
 | --- | --- |
 | [Format and portability](10-format.md) | What is portable and why, definition rules, runtime state rules, extensions and unknown fields. |
 
-The OpenCode implementation's current conformance status and gaps belong under
-[OpenCode harness documents](../60-harnesses/opencode/README.md). Harness
-choice details are not part of this format specification.
+Harness-specific conformance status and gaps belong under
+[harness documents](../60-harnesses/README.md). Harness choice details are not
+part of this format specification.

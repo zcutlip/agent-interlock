@@ -4,9 +4,9 @@ Status: adopted design. This document states the portable format contract and
 its design philosophy for this project. The normative schema is the Companion
 workflow format version 1 ([definition](../claude-port/docs/20-format/10-definition.md)
 and [instance-and-ledger](../claude-port/docs/20-format/20-instance-and-ledger.md));
-this document records the principles we adopt and the rules our OpenCode
-implementation must obey. It is not a build gate record. OpenCode conformance
-status lives with the [OpenCode implementation](../60-harnesses/opencode/10-implementation.md).
+this document records the principles this project adopts and the rules any
+implementation must obey. It is not a build gate record. Harness conformance
+status is documented under [harnesses](../60-harnesses/README.md).
 
 ## 1. What is portable and why
 
@@ -76,10 +76,9 @@ A definition uses format version 1 and is a JSON object. Its portable shape is:
 
 Tier resolution is project, then user, then built-in; a qualified name selects
 one tier. An unqualified name is searched in that order and shadowing is
-recorded by the pin (tier/path/hash). Our OpenCode project tier is
-`.opencode/workflows/<name>.jsonc`, with built-ins shipped in the plugin's
-`workflows/` directory and in code; that path choice is an adapter detail for
-this host, while the definition objects themselves remain portable.
+recorded by the pin (tier/path/hash). The project, user, and built-in lookup
+roots are harness-specific choices documented by each harness adapter; the
+definition objects themselves remain portable.
 
 ## 3. State rules
 
@@ -120,9 +119,8 @@ A harness may add fields to any portable state record or ledger entry it
 writes, with these constraints:
 
 - **Naming.** An extension field begins `x-<harness-short-name>-`, for example
-  `x-claude-code-model` or `x-opencode-model`. The namespace prevents a
-  harness-specific field from colliding with a future format field. Our
-  harness short name is `opencode` (`x-opencode-...`).
+  `x-acme-model`. The namespace prevents a harness-specific field from
+  colliding with a future format field.
 - **Readers ignore and preserve.** A reader ignores every field it does not
   know, in every record and ledger entry, and does not report it as an error.
   When rewriting a record such as an instance record at a stage change, it
@@ -142,18 +140,13 @@ writes, with these constraints:
   a version change if behavior changes.
 - **Placement rule when adding a field.** (1) If another harness could read it,
   put it in the portable spec as an optional field and use its spec name. (2)
-  If only this engine uses it, put it in a harness-private record or file, not
-  in a portable record or ledger entry. (3) Only when a value is tied to this
-  harness and must travel with a portable record may it use `x-opencode-...`,
-  and it must be documented here with why the first two do not fit.
-
-This project writes no `x-opencode-` extension fields today. The reader rule
-is mandatory: the current `readInstance` still rejects unknown fields instead
-of ignoring and preserving them, so that is a conformance gap recorded for a
-later implementation round, not current behavior.
+  If only one engine uses it, put it in a harness-private record or file, not
+  in a portable record or ledger entry. (3) Only when a value is tied to one
+  harness and must travel with a portable record may it use
+  `x-<harness>-...`, and that harness documents why the first two do not fit.
 
 ## 5. Harness conformance
 
-This document specifies portable rules only. The OpenCode implementation's
-current conformance status, including recorded gaps and differences, is in the
-[OpenCode implementation §16](../60-harnesses/opencode/10-implementation.md#16-workflow-format-interchange-and-extensions).
+This document specifies portable rules only. Each harness documents its
+current conformance, recorded gaps, and any path or mechanism differences
+under [harnesses](../60-harnesses/README.md).

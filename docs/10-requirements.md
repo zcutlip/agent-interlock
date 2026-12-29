@@ -2,17 +2,15 @@
 
 Status: draft. These requirements are harness-agnostic: they
 describe what must exist and what must happen, not which host APIs provide it.
-A reference implementation exists for OpenCode V2 (server-plugin form). Where a
-requirement adopted in this revision is not yet met by that implementation, the
-requirement says so explicitly.
+Harness implementations and their requirement status are documented under
+[harnesses](60-harnesses/README.md).
 
 They were first written 2026-11-19 and revised against the current design and
 the Companion project's 2026-12-16/20 requirement update. The projects remain
 independent; deliberate divergences are stated where they occur. Implementation
 mechanics and host-port observations that are not requirements live in the
-[port guidance](50-engine/10-port-guidance.md); the OpenCode-specific translation is
-in the [OpenCode implementation](60-harnesses/opencode/10-implementation.md); the adopted format
-philosophy and portability rules are in the [format](20-format/10-format.md).
+[port guidance](50-engine/10-port-guidance.md); the adopted format philosophy
+and portability rules are in the [format](20-format/10-format.md).
 
 ## 1. Purpose
 
@@ -165,9 +163,9 @@ Numbered for traceability. `MUST` and `SHOULD` per RFC 2119.
 ### Activation and policy (R-ACT)
 
 - **R-ACT-1** — Activation is per project, decided by a user-owned policy file
-  at a documented project-root-relative path (reference:
-  `.opencode/workflow.jsonc`). Absent, `enabled: false`, or `mode: "off"` means
-  no automatic work and no state files; manual review remains available.
+  at a documented project-root-relative path. Absent, `enabled: false`, or
+  `mode: "off"` means no automatic work and no state files; manual review
+  remains available.
 - **R-ACT-2** — The policy is an enforcement boundary, not an agent setting:
   agents MUST be denied edits to it and to workflow definitions (C6), and
   cannot enable, disable, upgrade, or downgrade their own supervision.
@@ -204,8 +202,6 @@ Numbered for traceability. `MUST` and `SHOULD` per RFC 2119.
   per-project override. Profile selection is explicit and never silently falls
   back to a costlier or different profile; an authentication failure names the
   settings file and the profile choice.
-  **(Adopted 2026-12-26; OpenCode reference has no dedicated settings file —
-  reviewer identity/profile comes from user-scoped agent configuration.)**
 - **R-ACT-9 — Re-pinning without restart.** An active instance can be
   re-resolved against a changed policy or definition by an explicit user
   reload action, without a host restart. Unchanged pins write nothing. A new
@@ -213,8 +209,6 @@ Numbered for traceability. `MUST` and `SHOULD` per RFC 2119.
   stage. A policy that has become inert (`enabled: false` or `mode: "off"`)
   ends the instance. An accepted reload rewrites the pins and policy hash and
   records old and new pins in the ledger.
-  **(Adopted 2026-12-26; not yet wired into the OpenCode reference — the
-  re-pin primitive exists but no user reload command calls it.)**
 - **R-ACT-10 — Supervisor user commands.** Where the host exposes user
   commands for review, start, and reload, they MUST NOT be invocable by the
   model and their expansion MUST be intercepted before reaching the builder.
@@ -223,8 +217,6 @@ Numbered for traceability. `MUST` and `SHOULD` per RFC 2119.
   to reload); a start refuses while an instance is active; command output
   names the outcome in one line. Cancelling a running command stops the
   reviewer and leaves no orphan process.
-  **(Adopted 2026-12-26; OpenCode reference has no reload command and its
-  command registration/testing has not been audited against these clauses.)**
 
 ### Observation and checkpoints (R-OBS)
 
@@ -248,9 +240,6 @@ Numbered for traceability. `MUST` and `SHOULD` per RFC 2119.
   question that normalizes to empty is `null`. A persistent failed evidence
   capture gets a stable failure identity so it deduplicates, except explicit
   retries follow the attempt rule.
-  **(Attempts/question normalization adopted 2026-12-26; the OpenCode
-  reference still includes the raw question in evidence identity and has no
-  attempt field.)**
 - **R-OBS-4** — Recursion prevention MUST hold: reviewer sessions,
   supervisor-tagged sessions, and builder child/subagent sessions are excluded
   from automatic review. Child sessions remain subject to scope and lock
@@ -263,7 +252,6 @@ Numbered for traceability. `MUST` and `SHOULD` per RFC 2119.
 - **R-OBS-7** — A review completed while the working tree changed is marked
   stale in the checkpoint record and reported as such to the user. The report
   still exists; staleness is disclosed, not prevented.
-  **(Adopted 2026-12-26; not yet in the OpenCode reference.)**
 - **R-OBS-8** — Every event/hook entry point catches all exceptions at its
   outer edge and records an incident, so one bad event neither blocks the
   builder nor silences later events. Enforcing checks that fail to run deny
@@ -278,8 +266,6 @@ Numbered for traceability. `MUST` and `SHOULD` per RFC 2119.
   event sequence in its window (0 when none, null for a failed capture).
   The window selects only which events are attributed to the turn under
   review; path observation is whole-log (R-EVI-3).
-  **(Adopted 2026-12-26; the OpenCode reference still derives its turn window
-  from execution-start events and has no `windowEnd` ledger field.)**
 
 ### Evidence (R-EVI)
 
@@ -301,8 +287,6 @@ Numbered for traceability. `MUST` and `SHOULD` per RFC 2119.
   proves only the first *observed* write in its cycle window, never first
   contact. Below `enforce`, an unprovable condition records `unknown` and denies
   nothing; in `enforce`, it denies.
-  **(Whole-log observation adopted 2026-12-26; the OpenCode reference currently
-  computes observation from the cycle-scoped window.)**
 - **R-EVI-4** — Tests-first ordering cannot be inferred from a final diff;
   chronological evidence is required wherever a gate depends on it. A gate
   depending on an unobserved path fails closed where enforcement applies.
@@ -319,8 +303,6 @@ Numbered for traceability. `MUST` and `SHOULD` per RFC 2119.
   project tooling cannot scan snapshot contents. Limits are explicit: reference
   bounds are 2 MiB for the diff and 512 KiB each for prompt and assistant text,
   with all cuts recorded in completeness flags.
-  **(Snapshot storage adopted 2026-12-26; the OpenCode reference currently
-  materializes snapshot content under the state directory.)**
 - **R-EVI-7 — Prompt capture and write attribution.** The user's request is
   recorded when the prompt event arrives, not reconstructed later from a
   transcript that may lag. Supervisor command lines and messages wrapped as
@@ -333,8 +315,6 @@ Numbered for traceability. `MUST` and `SHOULD` per RFC 2119.
   identity; a malformed or missing required child identity records no write
   event rather than attributing a subagent's write to the parent. Writes
   outside the worktree record nothing.
-  **(Adopted 2026-12-26; OpenCode reference still reads the latest request
-  from session context messages and has no separate prompt-event record.)**
 
 ### Reviewer (R-REV)
 
@@ -372,8 +352,6 @@ Numbered for traceability. `MUST` and `SHOULD` per RFC 2119.
   missing or wrong-typed become null rather than failing a completed review;
   a missing or schema-invalid structured report is a failure. The supervisor
   validates the report itself and never trusts host-side validation alone.
-  **(Failure-kind taxonomy adopted 2026-12-26; the OpenCode reference does not
-  yet classify these kinds or use structured reports.)**
 - **R-REV-7** — Reviewer sessions remain retrievable for audit by ID after
   completion, failure, or timeout, and are kept out of session pickers (C9).
 - **R-REV-8 — Reviewer instruction invariants.** The reviewer instructions
@@ -408,15 +386,12 @@ Numbered for traceability. `MUST` and `SHOULD` per RFC 2119.
   against a schema; the supervisor reads only structured fields, never report
   prose. A structured report is stored as machine-readable JSON alongside a
   human rendering. Prose parsing is not a contract.
-  **(Adopted 2026-12-26; the OpenCode reference still parses reviewer prose
-  for verdicts and findings.)**
 
 ### Ledger and state (R-LED)
 
 - **R-LED-1** — Per-worktree runtime state lives under a documented
-  project-local directory (reference: `.opencode/workflow-state/`), self-ignored
-  by version control via a generated ignore file. Policy may be committed;
-  state never.
+  project-local directory, self-ignored by version control via a generated
+  ignore file. Policy may be committed; state never.
 - **R-LED-2** — An append-only ledger (JSONL) records every checkpoint and
   transition: ID, session, trigger, requested/effective mode, status, reviewer
   session ID, usage (cost/duration/turns where available), and paths. Entries
@@ -462,8 +437,6 @@ Numbered for traceability. `MUST` and `SHOULD` per RFC 2119.
   in the steered session, including tool-driven continuations. It MUST NOT
   repeat unchanged state on every call; injection is triggered only when the
   state changes.
-  **(State-change cadence adopted 2026-12-26; the OpenCode reference currently
-  emits the reminder on every context call.)**
 - **R-STG-5** — Explicit/manual checkpoints never steer; they are report-only.
 - **R-STG-6** — Reviewer failure or timeout never produces a steering message.
 
@@ -506,8 +479,8 @@ committed.
   shared state mutex; a ledger line is never rewritten, including unknown kinds
   and extension fields.
 - **R-FMT-4 — Extensions.** A harness may add fields to a state record or
-  ledger entry it writes using the `x-<harness>-` namespace (this project:
-  `x-opencode-`). A reader ignores every unknown field in a record and every
+  ledger entry it writes using the `x-<harness>-` namespace. A reader ignores
+  every unknown field in a record and every
   unknown ledger kind without treating either as an error, and preserves
   unknown fields when it rewrites a record. The structured review report is
   closed and allows no extensions. An extension must never be load-bearing:
@@ -594,7 +567,7 @@ requirement of this implementation.
 
 ## 7. Data model (recommended concrete shapes)
 
-Policy (`.opencode/workflow.jsonc`):
+Policy (at the harness-documented policy path):
 
 ```jsonc
 {
@@ -608,7 +581,7 @@ Policy (`.opencode/workflow.jsonc`):
 }
 ```
 
-Checkpoint directory (under `.opencode/workflow-state/`):
+Checkpoint directory (under the harness-documented state root):
 
 ```
 checkpoints/<checkpoint-id>/
@@ -616,7 +589,7 @@ checkpoints/<checkpoint-id>/
   evidence.json     // captured evidence + completeness flags
   events.json       // ordered write events in the window
   report.md         // human rendering
-  report.json       // structured report (R-REP-4; pending in reference)
+  report.json       // structured report (R-REP-4)
 ```
 
 Ledger entry example (one JSONL line):

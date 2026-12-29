@@ -312,6 +312,28 @@ implementation's conformance status:
   work; structured records and evidence records are still harness-private
   formats today.
 
+## Requirement status notes
+
+These notes record where the OpenCode implementation currently falls short of
+the portable [requirements](../../10-requirements.md). The requirements
+document stays harness-agnostic; these are the OpenCode gaps corresponding to
+requirements adopted in the 2026-12-26 revision.
+
+| Requirement | Current OpenCode status |
+| --- | --- |
+| R-ACT-8 — user-scoped settings | No dedicated settings file; reviewer identity/profile comes from user-scoped agent configuration. |
+| R-ACT-9 — re-pinning without restart | Not yet wired: the re-pin primitive exists, but no user reload command calls it. |
+| R-ACT-10 — supervisor user commands | No reload command; command registration and testing have not been audited against these clauses. |
+| R-OBS-3 — checkpoint identity and attempts | Still includes the raw question in evidence identity and has no attempt field. |
+| R-OBS-7 — stale reviews | Not yet in the implementation. |
+| R-OBS-9 — write-event window | Still derives the turn window from execution-start events and has no `windowEnd` ledger field. |
+| R-EVI-3 — whole-log observation | Observation is currently computed from the cycle-scoped window. |
+| R-EVI-6 — snapshot storage | Snapshot content is currently materialized under the state directory. |
+| R-EVI-7 — prompt capture and write attribution | Still reads the latest request from session context messages and has no separate prompt-event record. |
+| R-REV-6 — failure kinds | Does not yet classify failure kinds or use structured reports. |
+| R-REP-4 — structured report | Still parses reviewer prose for verdicts and findings. |
+| R-STG-4 — reassertion cadence | Currently emits the reminder on every context call. |
+
 ## Verification and status rules
 
 - A **probe** item is not a design assumption: capture the host event/session
