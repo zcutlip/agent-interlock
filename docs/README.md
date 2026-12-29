@@ -28,10 +28,27 @@ layer for coding-agent workflows. The implementation is in progress; the root
   lessons and background material. Nothing there is a specification.
 
 The numbers set reading and sort order and leave gaps for later additions.
-Documents cite each other by name and section, not by number. The Companion
-documents this project builds alongside are vendored at
-[`docs/claude-port/docs/`](claude-port/docs/README.md); the two projects are independent
-and do not coordinate.
+Documents cite each other by name and section, not by number.
+
+## Companion documents
+
+`docs/claude-port/docs/` is the Companion project's complete document set,
+vendored as a submodule for design input. Keep the whole collection and sync it
+every few days or weekly; when the submodule moves, diff the old..new range and
+triage changes:
+
+1. portable requirements, format, or glossary changes that affect our
+   [requirements](10-requirements.md), [format](20-format/README.md), or
+   [glossary](30-glossary.md);
+2. engine or host mechanics that inform our [port guidance](50-engine/10-port-guidance.md)
+   or [OpenCode implementation](60-harnesses/opencode/10-implementation.md);
+3. their project history or reference material that needs no action here.
+
+Their harness-specific Claude Code documents are valuable reference even though
+they are not our specification. Their statuses describe their implementation;
+they do not describe ours. `90-reference/external-lessons.md` mirrors our
+challenge log, so our [challenge log](90-reference/10-challenges.md) is the
+source.
 
 ## Where to start
 

@@ -9,6 +9,7 @@
 - For questions about the project's documented design, decisions, and process, start with rag-mcp: the `rag` MCP server's `query_documents` tool searches the indexed `docs/` corpus — the same fast, token-efficient win the code index gives for code.
 - Corpus: markdown under `docs/` (synced on server start and watched every 30s; `claude-port-old` excluded). Fall back to `read`/`grep` on `docs/` when the server is not connected, a doc is newer than the last sync, or the query is about exact lines.
 - Retrieval is a pointer, not proof: quote and cite from the actual file, and do not treat a hit's excerpt as the whole document.
+- `docs/claude-port/docs/` is the Companion's complete document set, kept as design input; its harness-specific Claude Code documents are useful reference too. Treat its status as theirs, not ours: portable changes affect our `docs/10-requirements.md`, `docs/20-format/`, and `docs/30-glossary.md`; engine or harness mechanics inform `docs/50-engine/` and `docs/60-harnesses/opencode/`. When the submodule changes (roughly weekly), use the `external-docs-review` skill: diff the old..new range and triage into those buckets. Its `90-reference/external-lessons.md` mirrors our challenge log; use our `docs/90-reference/10-challenges.md` as source.
 
 ## Verify
 - `bun test src/plugins/workflow-supervisor` is the only gate — no lint/typecheck toolchain or `scripts/` dir survived the extraction. `ses_reviewer archive via sdk: NOT archived` lines in the output are known harmless noise, not failures.
