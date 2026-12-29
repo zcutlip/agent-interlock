@@ -18,7 +18,7 @@
 
 ## Layout
 - `src/plugins/workflow-supervisor/` — plugin modules with colocated `*.test.ts` suites. Locked suites are hash-pinned in the Phase 4 contract: never edit them; change them only by recorded amendment with a fresh run.
-- `src/plugins/workflow-supervisor/workflows/` — the four built-in playbooks as shipped fixtures. `skills/definition-authoring/` — the definition-authoring skill.
+- `src/plugins/workflow-supervisor/workflows/` — the four built-in workflow definitions as shipped fixtures. `skills/definition-authoring/` — the definition-authoring skill.
 - `docs/30-glossary.md` — the project's vocabulary: one meaning per term, words to avoid. Read it before writing docs.
 - `docs/README.md` — the documentation map. Active layers: `docs/10-requirements.md`, `docs/20-format/`, `docs/50-engine/`, `docs/60-harnesses/opencode/`, `docs/70-project/`; records: `docs/80-records/`; reference: `docs/90-reference/`.
 - `docs/80-records/` — phase contracts, build plans, audits, per-increment and repair gate files, and decision records; the historical container is no longer `phase-ratchet`. `docs/90-reference/10-challenges.md` is the harness-agnostic transfer log.

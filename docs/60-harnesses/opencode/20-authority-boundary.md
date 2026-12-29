@@ -1,14 +1,15 @@
 # Authority boundary of the grant channel — measured findings
 
-Status: measurements (2026-12-11) and two **candidate operational
-guards**, not gate-accepted — the authority repair increment is their
-acceptance path. Residuals and limits are named below. The host
-mechanism was read from the installed binary's embedded sources and
-confirmed by direct probes.
+Status: reference measurements and residuals. The two operational guards
+(`server-mode.ts`, `cli-guard.ts`) are implemented and accepted (see
+`docs/80-records/authority-repair-implementation-gate.md`); they narrow
+ordinary paths without authenticating the caller. Residuals and limits are
+named below. The host mechanism was read from the installed binary's embedded
+sources and confirmed by direct probes.
 
-Configuration measured: OpenCode 2.5.1, macOS, two TUI sessions, each
-started `--standalone` under nono (`--profile opencode-local`). Both
-sessions' servers were the private `serve --stdio --port 0` children of
+Measurements were recorded 2026-12-11 on OpenCode 2.5.1, macOS, two TUI
+sessions, each started `--standalone` under nono (`--profile opencode-local`).
+Both sessions' servers were the private `serve --stdio --port 0` children of
 their TUIs. Later probes also exercised the shared background service
 (`opencode service`).
 
@@ -71,7 +72,7 @@ official CLI can also mint its own private pair on demand —
 93386) and authenticated to it without the caller supplying anything —
 which is why the shell fence below exists.
 
-## Candidate guard: server-mode.ts (2026-12-11)
+## Operational guard: server-mode.ts
 
 Authority RPCs are refused unless the plugin is running in a private
 stdio server argument shape:
@@ -94,7 +95,7 @@ stdio server argument shape:
   default refused; `--service` wins over `--stdio`). Suite: 409 pass,
   0 fail.
 
-## Candidate guard: cli-guard.ts (2026-12-11)
+## Operational guard: cli-guard.ts
 
 The server guard leaves a self-spawned private server open as an
 ordinary path, and the convenient way to spawn one is the opencode
@@ -198,11 +199,11 @@ the workflow.
 
 ## What remains unmeasured
 
-- Host seams: the unit run does not prove RPC registration,
-  permission-hook delivery, TUI path use, or deployment of exactly one
-  plugin copy; these need direct verification during the repair.
+- Host seams not exercised by the authority-repair live verification:
+  event-stream failure, plugin-load failure, the shared handler-level refusal
+  text, and the pre-existing edit-scope and lock branches.
 - Unconfined behaviour (the sandbox may hide state or environment that
   would otherwise be visible).
 - Shared-daemon pairing and credential storage beyond the file above.
-- Whether a future host version changes the spawn shape or stops
-  deleting the password from the server environment.
+- Whether a future host version changes the spawn shape or stops deleting the
+  password from the server environment.

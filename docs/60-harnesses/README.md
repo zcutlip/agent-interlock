@@ -6,14 +6,14 @@ implementation.
 
 | Harness | Documents |
 | --- | --- |
-| [OpenCode](opencode/README.md) | Implementation translation and status, authority-boundary measurements and candidate operational guards. |
+| [OpenCode](opencode/README.md) | Implementation translation and status, authority-boundary measurements and operational guards. |
 
 The OpenCode documents, in reading order:
 
 | Document | Read it for |
 | --- | --- |
 | [Implementation](opencode/10-implementation.md) | OpenCode-specific mapping of the requirements, current statuses and gaps, and workflow-format conformance status. |
-| [Authority boundary](opencode/20-authority-boundary.md) | Measured authority limits, candidate operational guards, and remaining exposure in the OpenCode host. |
+| [Authority boundary](opencode/20-authority-boundary.md) | Measured authority limits, implemented operational guards, and remaining exposure in the OpenCode host. |
 
 ## Adding a harness
 

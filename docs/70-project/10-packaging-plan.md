@@ -1,10 +1,10 @@
 # Packaging and publish plan
 
-Goal: the workflow supervisor installs from a single published package with
-no companion files the consumer maintains by hand. Status: packaging
-started — increment 1 (doctor) implemented and gated 2026-12-18
-([packaging record](../80-records/workflow-supervisor-packaging.md)); installer next.
-Interim is machine-local symlinks (plugin dir + reviewer agent into the
+Status: in progress. Goal: the workflow supervisor installs from a single
+published package with no companion files the consumer maintains by hand.
+Packaging increment 1 (doctor) was implemented and gated on 2026-12-18
+([packaging record](../80-records/workflow-supervisor-packaging.md)); installer
+next. Interim is machine-local symlinks (plugin dir + reviewer agent into the
 live config); see project README.
 
 ## Constraints (verified, not assumed)
