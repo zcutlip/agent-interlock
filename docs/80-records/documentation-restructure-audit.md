@@ -1,7 +1,7 @@
 # Documentation restructure consistency review
 
-Status: initial findings, claimed resolution, and follow-up review recorded; no
-design corrections applied by the reviewer.
+Status: initial findings, claimed resolutions, and two follow-up reviews
+recorded; no design corrections applied by the reviewer.
 
 ## Scope and verdict
 
@@ -19,11 +19,15 @@ This is a documentation review, not a Phase 4 gate verdict. Major findings can
 mislead an implementation or make a contract unsatisfiable; minor findings are
 status, terminology, reference, or rigor defects.
 
-The follow-up review covered the correction set through `642dbe1`. It found
-most initial corrections addressed, but did not accept the resolution: nine
-major and two minor issues remained or were introduced. Findings F1–F9 and
-f1–f2 below are the follow-up verdict; the documentation-update session's
-resolution claim is retained separately as a claim, not as the review outcome.
+The first follow-up review covered the correction set through `642dbe1`. It
+found most initial corrections addressed, but did not accept the resolution:
+nine major and two minor issues remained or were introduced. Findings F1–F9 and
+f1–f2 below are the first follow-up verdict; the documentation-update session's
+resolution claims are retained separately as claims, not as review outcomes.
+
+The second follow-up review covered the correction set through `6652fae`. It
+found two major and one minor issue remaining. Findings G1–G2 and g1 below are
+the latest review verdict; the other first-follow-up findings appear resolved.
 
 ## Major findings
 
@@ -694,3 +698,94 @@ records the resolution claim and does not change the reviewer's findings above.
 - **f2** — Review mode `checkpoint` now covers current working-tree changes
   against the contract and applicable rubric, including explicit and
   contract-only reviews.
+
+## Second follow-up review (2026-12-29, reviewer)
+
+Verdict: **2 major and 1 minor issue remain**. The other first-follow-up
+findings appear resolved. References below describe the correction set through
+`6652fae`.
+
+### G1 — The new policy options are not registered in the adopted policy schema
+
+References:
+
+- `docs/10-requirements.md:183-192` defines `reviewChoreTurns` and `muteTitles`
+  as adapter-level fields in the project policy.
+- `docs/20-format/10-format.md:7-44` adopts the Companion policy bindings and
+  enumerates local overrides without registering either option.
+- R-FMT-5 requires an adapter's path or record-shape divergence not to make the
+  shared policy unreadable to another format implementation; the extension
+  mechanism in `docs/20-format/10-format.md` §4 covers state records and ledger
+  entries, not policy fields.
+
+Issue: the requirements place the options in the policy that teammates share,
+but call them adapter-level and do not say how a reader following the adopted
+strict policy schema should treat them. A reader that rejects unknown policy
+fields can reject the shared policy. This is especially problematic for
+`reviewChoreTurns`, whose behavior is specified by portable R-OBS-1 rather than
+being OpenCode-only.
+
+Required correction: either register the options as portable optional policy
+fields in the adopted schema, including types and defaults, or move
+harness-private options out of the shared policy and document that boundary.
+Do not leave their interoperability to an unrecorded adapter convention.
+
+### G2 — The C6 correction still withholds only `enforce` despite requiring C6 for every mode
+
+References:
+
+- `docs/10-requirements.md:112-120` requires C6 for `advisory` and above and at
+  the off/manual boundary, and says a fail-open hook does not satisfy C6.
+- `docs/10-requirements.md:247-252` makes C6 a prerequisite for explicit manual
+  review as well.
+- `docs/60-harnesses/opencode/20-authority-boundary.md:146-152` records a C6
+  gap below `enforce` but withholds only C6 protection and the `enforce` mode.
+- `docs/60-harnesses/opencode/10-implementation.md:344` likewise limits the
+  stated consequence to `enforce`.
+
+Issue: if the fail-open hook leaves C6 unsatisfied, the requirements rule out
+automatic `advisory` and `steer`, and the manual-review path that now requires
+C6, not only `enforce`. The OpenCode documents mention static host permission
+rules as the primary guard but do not establish their coverage or failure
+behavior, so they do not resolve the apparent contradiction.
+
+Required correction: document how static host rules independently satisfy C6
+for every mode and boundary, including off/manual and error paths. Otherwise,
+mark automatic `advisory`/`steer` and C6-dependent manual review unavailable or
+nonconforming as well as `enforce`.
+
+### g1 — No-op classification still admits non-read-only non-shell tools by implication
+
+References:
+
+- `docs/10-requirements.md:244` says a turn with no shell commands takes the
+  no-op path.
+- `docs/30-glossary.md:107` says read-only non-shell tools may accompany a
+  no-op, without requiring every such tool to be read-only.
+- `src/plugins/workflow-supervisor/routing.ts:89-96` returns `work` for any
+  non-read-only non-shell tool.
+
+Issue: absence of shell commands is not sufficient for the actual no-op class.
+The documents can classify a turn with non-read-only non-shell activity as
+claims-only when the implementation correctly classifies it as work.
+
+Required correction: require no file writes, no shell commands, and every
+non-shell tool to be read-only for a no-op. Keep the separate unknown-window
+rule unchanged.
+
+## Second follow-up mechanical verification
+
+- Inline local-link check: **92 links across 17 active documents, 0 missing
+  targets**.
+- `git diff --check` passed for the six-file correction set.
+- The second follow-up made no design-document edits. This existing audit
+  report is the only file changed for the new review record; no new report was
+  created.
+
+## Second follow-up resolution (2026-12-29, documentation-update session)
+
+- **G1** — `20-format/10-format.md:45-51` registers `reviewChoreTurns` and `muteTitles` as optional portable policy fields with types and defaults; `10-requirements.md:183-192` matches and no longer calls them adapter-level.
+- **G2** — `60-harnesses/opencode/20-authority-boundary.md:146-153` and `10-implementation.md:344` record C6 as unsatisfied in every mode, with automatic `advisory`/`steer` and C6-dependent manual review nonconforming as well as `enforce`.
+- **g1** — `10-requirements.md:244-247` and `30-glossary.md:107` require no file writes, no shell commands, and all other tools read-only for a no-op; non-read-only non-shell tools are work.
+
+Independent verification: `workflow-reviewer` returned `SUPPORTS_TRANSITION` with no findings; it matched the documents to the parser and classifier code and checked for new contradictions.
