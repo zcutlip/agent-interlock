@@ -1,22 +1,29 @@
 # Documentation restructure consistency review
 
-Status: review findings recorded; no design corrections applied in this review.
+Status: initial findings, claimed resolution, and follow-up review recorded; no
+design corrections applied by the reviewer.
 
 ## Scope and verdict
 
-Reviewed the documentation change sequence beginning at `8735051` and ending at
-`642c322`, the current active documents, and the Companion sources behind the
-adopted requirements, format, and terminology.
+The initial review covered the documentation change sequence beginning at
+`8735051` and ending at `642c322`, the then-current active documents, and the
+Companion sources behind the adopted requirements, format, and terminology.
 
 The restructuring achieves the intended layering: portable requirements and
 format are separate from engine guidance and OpenCode status; project planning,
-historical records, and reference material have distinct roles. The documents
-are not yet internally consistent. This review records ten major and six minor
-issues for the documentation-update session to resolve.
+historical records, and reference material have distinct roles. The initial
+review recorded ten major and six minor issues for the documentation-update
+session to resolve.
 
 This is a documentation review, not a Phase 4 gate verdict. Major findings can
 mislead an implementation or make a contract unsatisfiable; minor findings are
 status, terminology, reference, or rigor defects.
+
+The follow-up review covered the correction set through `642dbe1`. It found
+most initial corrections addressed, but did not accept the resolution: nine
+major and two minor issues remained or were introduced. Findings F1–F9 and
+f1–f2 below are the follow-up verdict; the documentation-update session's
+resolution claim is retained separately as a claim, not as the review outcome.
 
 ## Major findings
 
@@ -356,10 +363,12 @@ correction in M2 use defined vocabulary.
   the extras.
 - No design documents were edited during the review.
 
-## Resolution (2026-12-28, documentation-update session)
+## Claimed resolution (2026-12-28, documentation-update session)
 
-All ten major and six minor findings were resolved in active documents; the
-original findings above are retained as the audit record.
+The documentation-update session reported all ten major and six minor findings
+resolved in active documents. The original findings and the session's
+resolution claims are retained as the audit record; the follow-up review below
+found the resolution incomplete.
 
 - **M1** — `20-format/10-format.md` now scopes the adopted Companion sections
   and enumerates this project's overrides for absent/unresolvable workflow,
@@ -397,3 +406,291 @@ original findings above are retained as the audit record.
 - **m5** — "Playbook" was replaced with "workflow definition" in AGENTS and
   "definition cache" in the OpenCode implementation note.
 - **m6** — The glossary now defines **Review mode** separately from **Mode**.
+
+## Follow-up review (2026-12-28, reviewer)
+
+Verdict: **not ready to accept**. Most initial findings were addressed, but the
+correction set through `642dbe1` leaves or introduces nine major and two minor
+issues. References below describe the corrected documents, not the original
+versions above.
+
+### F1 — The named-section adoption includes the unadopted supervision axis
+
+References:
+
+- `docs/20-format/10-format.md:7-12` adopts Companion definition §§2–6 and
+  instance-and-ledger §1.1–1.7.
+- Companion `docs/claude-port/docs/20-format/10-definition.md:222-232`, inside
+  adopted §3, defines the `supervision: attended | unattended` policy field and
+  its validation.
+- `docs/10-requirements.md:619-622` says the supervision setting and unattended
+  behavior are not adopted or implemented.
+
+Issue: adopting §§2–6 includes the exact policy field and validation rule that
+the requirements exclude. The listed overrides do not mention §3.1, so a reader
+cannot tell whether `supervision` is accepted or an unknown field.
+
+Required correction: exclude §3.1 from the adopted sections, or add an explicit
+override rejecting `supervision` until that axis is adopted. Keep the policy
+schema and R-UNA status in agreement.
+
+### F2 — C6 still does not cover the self-enable boundary or OpenCode's documented failure path
+
+References:
+
+- `docs/10-requirements.md:112-117` requires C6 for every enabled mode
+  (`advisory` and above).
+- `docs/10-requirements.md:174-176` says agents cannot enable, disable,
+  upgrade, or downgrade their own supervision.
+- The manual/on-demand degradation row at `docs/10-requirements.md:148-156`
+  does not require C6.
+- `docs/60-harnesses/opencode/20-authority-boundary.md:146-150` says the
+  permission hook fails open on error.
+- The requirement status table at
+  `docs/60-harnesses/opencode/10-implementation.md:337-352` has no R-ACT-2/C6
+  entry.
+
+Issue: an off or policy-less project has no required C6 protection against an
+agent writing the policy that enables its own supervision, despite R-ACT-2's
+unqualified prohibition. The broadened requirement also makes the existing
+OpenCode fail-open behavior relevant below `enforce`, but the harness document
+does not record the resulting conformance or effective-mode consequence.
+
+Required correction: either scope R-ACT-2 explicitly to enabled automatic
+supervision, or require policy-write denial at the off/manual boundary too.
+Then document whether OpenCode's fail-open path is permitted below `enforce`
+or is a C6 gap, including what effective mode may be claimed.
+
+### F3 — The off-mode manual-review file rule omits the required ledger entry
+
+References:
+
+- `docs/10-requirements.md:65-68`, `:169-173`, and `:236-241` say an explicit
+  manual checkpoint records only its own checkpoint files.
+- `docs/10-requirements.md:410-415` requires the append-only ledger to record
+  every checkpoint.
+
+Issue: `ledger.jsonl` is not a file inside the individual checkpoint directory.
+The new wording can therefore be read as permitting a manual checkpoint while
+forbidding the ledger entry R-LED-2 requires. Incidents for failed manual
+checkpoints have the same ambiguity.
+
+Required correction: state that manual review writes its checkpoint directory,
+its ledger entry, and any applicable incident, but no automatic observer or
+instance state. If off-mode manual checkpoints are intentionally exempt from
+the ledger, state that exception in R-LED-2 instead.
+
+### F4 — The chore-turn correction is imprecise and leaves its policy switch outside the active schema
+
+References:
+
+- `docs/10-requirements.md:231-235` and `docs/30-glossary.md:106` define a
+  chore turn as writing no files and running only git-family commands.
+- `docs/30-glossary.md:107` defines a no-op turn as one that changed no files
+  and is reviewed claims-only.
+- The actual classifier at
+  `src/plugins/workflow-supervisor/routing.ts:62-69` requires at least one
+  git-family shell command, with every other tool read-only; no shell commands
+  is the no-op path.
+- `src/plugins/workflow-supervisor/policy.ts:264-266` names the switch
+  `reviewChoreTurns`; active documents do not name it. It appears only in the
+  historical Phase 3 record.
+
+Issue: “only git-family commands” does not exclude the zero-command case and
+does not say whether read-only non-shell tools are allowed, so the chore and
+no-op definitions overlap. The policy can re-enable chore review only through
+a field that the active policy/schema documentation never defines, despite
+strict unknown-field validation.
+
+Required correction: use the classifier's full rule: no writes, at least one
+git-family shell command, and every other tool read-only; no shell commands is
+a no-op. Document `reviewChoreTurns` in the active policy schema with its type,
+default, and harness/portable ownership, or choose and document a different
+configuration mechanism.
+
+### F5 — Local schema additions are presented as Companion mechanics and as a contract in an advisory document
+
+References:
+
+- `docs/50-engine/10-port-guidance.md:3-16` says the document captures
+  Companion mechanics and is advisory, not a contract.
+- `docs/50-engine/10-port-guidance.md:180-194` adds `reviewMode`, `provenance`,
+  `followUp`, and `noOp` to the exact envelope keys.
+- `docs/50-engine/10-port-guidance.md:258-267` adds `turnDiff` to the evidence
+  record and says “Exact keys are contract.”
+- Those four envelope field names and `turnDiff` do not appear in the vendored
+  Companion engine documents.
+
+Issue: the corrections satisfy R-EVI by changing the schema, but the document
+does not distinguish Companion-source fields from this project's additions.
+It also retains a direct status contradiction: an advisory, non-contract
+document declares exact keys to be contract.
+
+Required correction: list the Companion's original schema separately from the
+project's R-EVI additions, cite the requirements as the additions' normative
+source, and either move the resulting exact schema into a normative document
+or describe it as an advisory example rather than “contract.”
+
+### F6 — Turn diff still lacks artifact and truncation semantics
+
+References:
+
+- `docs/50-engine/10-port-guidance.md:258-267` adds “turn diff (optional;
+  absent when turn evidence is unavailable)” without an artifact path,
+  encoding, hash/byte metadata, or a truncation field.
+- `docs/50-engine/10-port-guidance.md:268-270` gives limits only for working
+  diff, prompt, and assistant text.
+- R-OBS-5 in `docs/10-requirements.md` blocks review on truncated evidence;
+  R-EVI-6 says limits are explicit but likewise names no turn-diff bound.
+
+Issue: an implementation cannot determine how to store or hash the turn diff,
+when `turnDiff` is false for unavailability versus truncation, or when a large
+turn diff blocks review.
+
+Required correction: specify the turn-diff artifact, record metadata,
+completeness semantics, and size/truncation rule, including how it enters the
+evidence hash. Otherwise remove turn diff from the required evidence sources
+rather than leaving an exact-key contract with undefined behavior.
+
+### F7 — OpenCode-specific guards leak into the portable accepted-limitation contract
+
+References:
+
+- `docs/10-requirements.md:600-608` names a private-server argument shape and
+  a lexical CLI deny rule as the operational guards for C14 absence.
+- `docs/10-requirements.md:3-6` declares the requirements harness-agnostic.
+- The concrete mechanisms are OpenCode's `server-mode.ts` and `cli-guard.ts`,
+  documented under `docs/60-harnesses/opencode/`.
+
+Issue: the new four-part limitation correctly records the general C14 gap but
+uses one harness's mitigations as if they were portable requirements. Other
+harnesses need not have a private-server mode or an OpenCode CLI.
+
+Required correction: keep the portable limitation mechanism-neutral and move
+these concrete guards to the OpenCode authority/format notes. Alternatively,
+mark them explicitly as non-normative OpenCode examples rather than part of
+the portable rule.
+
+### F8 — “Sequential takeover is supported” overstates the remaining conformance status
+
+References:
+
+- `docs/60-harnesses/opencode/10-implementation.md:318-321` calls sequential
+  takeover the supported boundary.
+- `docs/60-harnesses/opencode/10-implementation.md:351` repeats that OpenCode
+  supports sequential takeover only.
+- The same section at `:314-328` records unresolved instance-reader,
+  structured-report, snapshot, and portable-record gaps.
+
+Issue: the shared-mutex finding justifies ruling out concurrent cooperating
+writers; it does not establish that sequential takeover works. Calling it
+supported presents pending interoperability work as delivered behavior.
+
+Required correction: state that concurrent cooperating writers are
+unsupported, and that any sequential takeover remains subject to the other
+listed conformance gaps. Claim sequential takeover only when the required
+records and reader behavior actually support it.
+
+### F9 — The path-divergence wording conflates location with data portability
+
+References:
+
+- `docs/60-harnesses/opencode/10-implementation.md:322-324` says the
+  `.opencode/...` paths “do not make definitions or records portable” to a
+  harness using Companion paths.
+- The same document's table and implemented summary at `:288-309` describe
+  built-in definitions and conformant v1 definitions as portable data.
+- `docs/20-format/10-format.md` §2 leaves lookup roots to each harness while
+  requiring the definition objects themselves to remain portable.
+
+Issue: a definition's storage root controls discovery, not whether its data
+shape is portable. The new sentence contradicts the format rule and the
+nearby conformance qualification.
+
+Required correction: say that a harness using different roots must be
+configured to discover the files, while conformant definition and record
+contents remain portable. Keep the separate `parts`/`driven` and record-shape
+gaps as the actual portability limitations.
+
+### f1 — The prose-parsing sentence still implies a permitted transitional fallback
+
+References:
+
+- `docs/60-harnesses/opencode/10-implementation.md:136-138` says missing or
+  invalid structured output is never a prose verdict, then says tolerant
+  prose parsing is “not an end-state fallback.”
+
+Issue: the trailing qualifier implies that a transitional prose fallback may
+remain, despite the absolute requirement and this project's clean-break
+stance.
+
+Required correction: delete the trailing clause or state explicitly that
+prose parsing is prohibited during migration as well as in the end state.
+
+### f2 — Review mode is defined too narrowly for explicit and contract-only reviews
+
+References:
+
+- `docs/30-glossary.md:115` defines `checkpoint` as the current turn's changes
+  against the stage rubric.
+- R-EVI-5 in `docs/10-requirements.md` defines `checkpoint` as current changes
+  and permits an explicit review with no builder turn or stage rubric.
+
+Issue: the glossary excludes an explicit current-tree review with no builder
+turn and contract-only review with no active definition, both supported by
+the requirements.
+
+Required correction: define `checkpoint` as current changes against the
+contract and the applicable stage rubric, rather than requiring a current
+turn and a stage rubric in every case.
+
+## Follow-up mechanical verification
+
+- Inline local-link check: **89 links across 17 active documents, 0 missing
+  targets**.
+- The new `#2-definition-rules` link has a matching heading in
+  `docs/20-format/10-format.md`.
+- `git diff --check` passed for the correction set.
+- The correction review covered ten modified files and made no design-document
+  edits. This existing audit report is the only file changed for the follow-up
+  record; no new report was created.
+
+## Follow-up resolution (2026-12-28, documentation-update session)
+
+The follow-up findings were addressed in the active documents; this section
+records the resolution claim and does not change the reviewer's findings above.
+
+- **F1** — `20-format/10-format.md` excludes Companion §3.1 from adoption and
+  records `supervision` as a rejected unknown policy field until that axis is
+  adopted.
+- **F2** — C6 now covers the off/manual boundary and requires denial on a
+  failed enforcing check; the manual degradation row includes C6; the OpenCode
+  requirement-status table and authority-boundary note record the permission
+  hook's fail-open path as a C6 conformance gap that cannot claim `enforce`.
+- **F3** — Off-mode manual review now explicitly writes its checkpoint
+  directory, ledger entry, and any applicable incident, with no automatic
+  observer or instance state.
+- **F4** — The chore-turn definition names the full classifier rule (no file
+  writes, at least one git-family shell command, every other tool read-only;
+  no shell commands is the no-op path), and `reviewChoreTurns` is documented in
+  the active policy schema with its boolean type, false default, and
+  adapter-level ownership.
+- **F5** — `50-engine/10-port-guidance.md` separates the Companion-source
+  envelope/evidence shapes from the project's R-EVI additions, cites the
+  requirements as normative, and no longer calls exact keys a contract.
+- **F6** — Turn diff was removed from the required evidence completeness
+  sources (R-EVI-2) and from the port-guidance schema, eliminating the
+  undefined artifact/truncation semantics.
+- **F7** — The portable C14 accepted limitation is mechanism-neutral; concrete
+  guards remain in the OpenCode harness documents.
+- **F8** — OpenCode now states that concurrent cooperating writers are
+  unsupported and sequential takeover is not yet supported while the other
+  conformance gaps remain.
+- **F9** — The path note states that `.opencode` roots change discovery, not
+  data portability; conformant contents remain portable while gaps are the
+  `parts`/`driven` fields, record shapes, and extension preservation.
+- **f1** — Prose parsing for verdicts or findings is prohibited during
+  migration and in the end state.
+- **f2** — Review mode `checkpoint` now covers current working-tree changes
+  against the contract and applicable rubric, including explicit and
+  contract-only reviews.
