@@ -177,21 +177,25 @@ translation of these notes is in the
   output and writes a null-filled checkpoint record itself.
 - **Reviewer prompt invariant details** are in R-REV-8 of the requirements;
   keep the prompt instructions in a shipped data file, not TypeScript.
-- **Envelope record:** `envelope.json` is built from structured inputs by a
-  pure function (no disk and no process started), written under the state
-  mutex before launch; a missing claim or an existing envelope is a state
-  error writing nothing. Exact keys: `trigger`, `question` (null unless
-  explicit), `request` (prompt text or null), `modeRequested`, `modeEffective`,
-  `evidencePath`, `diffPath`, `eventsPath` (absolute), `unobserved`,
-  `chronologyAllowed`, `turnChanges` (paths named by window events for the
-  checkpoint session, in first-appearance order; null when events incomplete),
-  `workingTree` (all changed paths not in `turnChanges`, including context
-  from other sessions), `delivered` (delivered findings as `{id, text}`),
-  `verifiedRules` (`{id, result, evidence}` entries; evidence path or null),
-  `stage` (`{name, description}` or null), `reviewMode` (`checkpoint` | `full`),
-  `provenance` (trigger, session ID, capture time), and the turn markers
-  `followUp` and `noOp` (booleans). Marker precedence is typed question, then
-  follow-up, then no-op; an unknown evidence window is never a no-op.
+- **Envelope record (advisory example):** `envelope.json` is built from
+  structured inputs by a pure function (no disk and no process started),
+  written under the state mutex before launch; a missing claim or an existing
+  envelope is a state error writing nothing. The inspected Companion port's
+  keys are: `trigger`, `question` (null unless explicit), `request` (prompt
+  text or null), `modeRequested`, `modeEffective`, `evidencePath`, `diffPath`,
+  `eventsPath` (absolute), `unobserved`, `chronologyAllowed`, `turnChanges`
+  (paths named by window events for the checkpoint session, in first-appearance
+  order; null when events incomplete), `workingTree` (all changed paths not in
+  `turnChanges`, including context from other sessions), `delivered` (delivered
+  findings as `{id, text}`), `verifiedRules` (`{id, result, evidence}` entries;
+  evidence path or null), and `stage` (`{name, description}` or null). Project
+  R-EVI-5 additions on top of that shape are `reviewMode` (`checkpoint` |
+  `full`), `provenance` (trigger, session ID, capture time), and the turn
+  markers `followUp` and `noOp` (booleans); marker precedence is typed
+  question, then follow-up, then no-op, and an unknown evidence window is never
+  a no-op. The normative requirements are in
+  [Requirements](../10-requirements.md); this document is advisory, not the
+  contract.
 
 ## 5. Checkpoint engine flow details
 
@@ -255,15 +259,16 @@ translation of these notes is in the
   ignores git cannot see snapshot content; only plain evidence files remain in
   the state tree and may still be scanned by a tool ignoring `.gitignore`
   (mitigations: store diff as a blob or document a per-tool ignore).
-- **Evidence record fields:** base commit (null before first commit), tree ID,
-  changed paths with status A/M/D/T in byte order, diff metadata
-  (sha256/bytes/truncated), turn diff (optional; absent when turn evidence is
-  unavailable), write-event IDs for the window, unobserved paths
-  from the whole log, chronologyAllowed, userPrompt (at/promptId/text/
-  truncated), assistantText (text/truncated), contract (path/sha256/text),
-  requested/effective mode, completeness flags (`workingDiff`, `turnDiff`,
-  `writeEvents`, `userPrompt`, `assistantText`), overall truncated flag,
-  provenance (sessionId, trigger, capturedAt). Exact keys are contract; unknown
+- **Evidence record fields (advisory example from the inspected port):** base
+  commit (null before first commit), tree ID, changed paths with status A/M/D/T
+  in byte order, diff metadata (sha256/bytes/truncated), write-event IDs for
+  the window, unobserved paths from the whole log, chronologyAllowed,
+  userPrompt (at/promptId/text/truncated), assistantText (text/truncated),
+  contract (path/sha256/text), requested/effective mode, completeness flags
+  (`workingDiff`, `writeEvents`, `userPrompt`, `assistantText`), overall
+  truncated flag, provenance (sessionId, trigger, capturedAt). The normative
+  evidence requirements are R-EVI in [Requirements](../10-requirements.md);
+  this shape is advisory, not a contract. In the inspected port an unknown
   path/status encoding is a state error.
 - **Limits in the inspected port:** working diff 2 MiB, prompt 512 KiB,
   assistant text 512 KiB; cut bytes are what files hold, with hashes/byte
