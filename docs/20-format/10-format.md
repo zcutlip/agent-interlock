@@ -42,6 +42,13 @@ Where this document and the Companion text disagree, this document wins:
    reviewer failure alone, recorded as an override with the failing rule IDs.
    This is the only override path; it never clears a lock or a deterministic
    rule.
+6. **Optional portable policy fields.** In addition to the Companion policy
+   bindings, the adopted policy schema accepts two optional fields:
+   `reviewChoreTurns` (boolean, default `false`; re-enables automatic review
+   of chore turns) and `muteTitles` (array of nonempty session-title patterns,
+   default empty; mutes matching sessions). They are policy fields, never
+   workflow-definition fields, and a reader of this format accepts them;
+   unknown policy fields otherwise fail closed.
 
 This document is not a build gate record. Harness conformance status is
 documented under [harnesses](../60-harnesses/README.md).
