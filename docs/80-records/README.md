@@ -25,6 +25,7 @@ files now live in this folder.
 | [Phase 4 independent audit](workflow-supervisor-phase-4-independent-audit.md) | Independent audit of the Phase 4 contract and settled positions. |
 | [Phase 4 implementation audit](workflow-supervisor-phase-4-implementation-audit.md) | Post-implementation audit of the first bundled Phase 4 attempt. |
 | [Documentation restructure audit](documentation-restructure-audit.md) | Consistency review of the portable requirements, format, glossary, engine, and harness documentation update. |
+| [Requirements alignment review](workflow-supervisor-requirements-alignment-review.md) | Implementation handoff: verified requirement gaps, packaging readiness, and proposed increment sequence. |
 | [Authority repair capture](workflow-supervisor-authority-repair-capture.md) | Authority review, repair decision, and acceptance criteria. |
 
 ## Increment gates
