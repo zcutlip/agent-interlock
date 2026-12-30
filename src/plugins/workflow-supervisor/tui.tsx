@@ -4,9 +4,9 @@ import { homedir } from "node:os"
 import { join } from "node:path"
 import { WorkflowSupervisorRpc } from "./rpc.ts"
 
-// TUI visibility for the workflow supervisor.
+// TUI visibility for Interlock.
 //
-// - prompt.footer.status badge: `ws:<mode>` plus steering attempts when the
+// - prompt.footer.status badge: `interlock:<mode>` plus steering attempts when the
 //   session has unresolved findings; hidden when the project is not enabled.
 //   The footer slot render is reactive over the badge store, and stateUpdated
 //   events keep it live. While a review is in flight the badge pulses
@@ -14,7 +14,7 @@ import { WorkflowSupervisorRpc } from "./rpc.ts"
 //   in the same render and proved reactive too (verified live 2026-11-22).
 //   The latest completed verdict and checkpoint ID remain on the badge after
 //   the review settles, loaded from disk so a clean result is checkable.
-// - session.panel contribution "workflow-supervisor.state": mode, contract,
+// - session.panel contribution "interlock.state": mode, contract,
 //   steering texts delivered verbatim, the context-hook reassertion, recent
 //   checkpoints with verdicts, and the latest report.
 //
@@ -81,8 +81,8 @@ interface DetailEntry {
   error?: string
 }
 
-const PANEL_NAME = "workflow-supervisor.state"
-const DEBUG_LOG = join(homedir(), ".local", "share", "opencode", "workflow-supervisor-debug.log")
+const PANEL_NAME = "interlock.state"
+const DEBUG_LOG = join(homedir(), ".local", "share", "opencode", "interlock-debug.log")
 
 function debug(message: string): void {
   try {
@@ -111,7 +111,7 @@ function reviewOutcome(review: NonNullable<BadgeState["review"]>): string {
 }
 
 export default Plugin.define({
-  id: "local.workflow-supervisor.tui",
+  id: "local.interlock.tui",
   setup(context) {
     const rpc = context.client.rpc(WorkflowSupervisorRpc)
     const own = directoryOf(context.location ?? context.data.location.default())
@@ -190,7 +190,7 @@ export default Plugin.define({
     const stopConfig = rpc.events.on("configurationError", (event: any) => {
       if (own === undefined || directoryOf(event.location) !== own) return
       context.ui.toast.show({
-        title: "Workflow supervisor configuration",
+        title: "Interlock configuration",
         message: event.data.message,
         variant: "error",
       })
@@ -211,8 +211,8 @@ export default Plugin.define({
       if (typeof data?.sessionID !== "string") return
       debug(`escalationRaised ${data.sessionID}: attempts=${data.attempts} checkpoint=${String(data.checkpointID).slice(0, 12)}`)
       context.ui.toast.show({
-        title: "Workflow supervisor escalation",
-        message: `Steering limit reached (${data.attempts} distinct unresolved reports). Latest checkpoint ${String(data.checkpointID).slice(0, 12)} — open /ws to review and decide.`,
+        title: "Interlock escalation",
+        message: `Steering limit reached (${data.attempts} distinct unresolved reports). Latest checkpoint ${String(data.checkpointID).slice(0, 12)} — open /interlock to review and decide.`,
         variant: "error",
       })
     })
@@ -223,12 +223,12 @@ export default Plugin.define({
       context.keymap.layer(() => ({
         commands: [
           {
-            id: "local.workflow-supervisor.panel.close",
+            id: "local.interlock.panel.close",
             bind: "escape",
             run: () => props.close?.(),
           },
           {
-            id: "local.workflow-supervisor.panel.close.alt",
+            id: "local.interlock.panel.close.alt",
             bind: "q",
             run: () => props.close?.(),
           },
@@ -238,14 +238,14 @@ export default Plugin.define({
       const entry = details[sessionID]
       if (entry === undefined) {
         void refreshDetail(sessionID)
-        return <text fg={base}>Loading workflow supervisor state…</text>
+        return <text fg={base}>Loading Interlock state…</text>
       }
       if (entry.error !== undefined) {
-        return <text fg={base}>Workflow supervisor state unavailable: {entry.error}</text>
+        return <text fg={base}>Interlock state unavailable: {entry.error}</text>
       }
       const state = entry.state
       if (!state.active) {
-        return <text fg={base}>Workflow supervisor is not enabled for this project.</text>
+        return <text fg={base}>Interlock is not enabled for this project.</text>
       }
 
       // One <text> element, not one per block: the host panel gives each
@@ -299,11 +299,11 @@ export default Plugin.define({
       mode: "global",
       commands: [
         {
-          id: "local.workflow-supervisor.open",
-          title: "Open workflow supervisor panel",
+          id: "local.interlock.open",
+          title: "Open Interlock panel",
           group: "Workflow",
           palette: true,
-          slash: { name: "ws" },
+          slash: { name: "interlock" },
           run: () => {
             const sessionID = context.ui.router.current()?.sessionID
             if (!sessionID) return
@@ -311,11 +311,11 @@ export default Plugin.define({
           },
         },
         {
-          id: "local.workflow-supervisor.toggle-collab",
-          title: "Toggle workflow supervisor collab mode",
+          id: "local.interlock.toggle-collab",
+          title: "Toggle Interlock collab mode",
           group: "Workflow",
           palette: true,
-          slash: { name: "ws-collab" },
+          slash: { name: "interlock-collab" },
           run: () => {
             const sessionID = context.ui.router.current()?.sessionID
             if (!sessionID) return
@@ -333,11 +333,11 @@ export default Plugin.define({
           },
         },
         {
-          id: "local.workflow-supervisor.mute",
-          title: "Toggle workflow supervisor mute for this session",
+          id: "local.interlock.mute",
+          title: "Toggle Interlock mute for this session",
           group: "Workflow",
           palette: true,
-          slash: { name: "ws-mute" },
+          slash: { name: "interlock-mute" },
           run: () => {
             const sessionID = context.ui.router.current()?.sessionID
             if (!sessionID) return
@@ -354,11 +354,11 @@ export default Plugin.define({
           },
         },
         {
-          id: "local.workflow-supervisor.review-now",
-          title: "Request workflow supervisor review now",
+          id: "local.interlock.review-now",
+          title: "Request Interlock review now",
           group: "Workflow",
           palette: true,
-          slash: { name: "ws-review", arguments: true },
+          slash: { name: "interlock-review", arguments: true },
           run: (input?: string) => {
             const sessionID = context.ui.router.current()?.sessionID
             if (!sessionID) return
@@ -366,7 +366,7 @@ export default Plugin.define({
             // spent, no agent in the loop. Fire-and-forget — the badge shows
             // the reviewing state and the verdict lands on disk.
             // Trailing text is a question for the reviewer only
-            // (/ws-review okay to transition?): it rides the envelope as
+            // (/interlock-review okay to transition?): it rides the envelope as
             // the assignment and the builder never sees it.
             const question =
               typeof input === "string" && input.trim() !== "" ? input.trim() : undefined
@@ -377,11 +377,11 @@ export default Plugin.define({
           },
         },
         {
-          id: "local.workflow-supervisor.start",
+          id: "local.interlock.start",
           title: "Start the workflow instance for this project (user start)",
           group: "Workflow",
           palette: true,
-          slash: { name: "ws-start" },
+          slash: { name: "interlock-start" },
           run: () => {
             const sessionID = context.ui.router.current()?.sessionID
             if (!sessionID) return
@@ -408,11 +408,11 @@ export default Plugin.define({
           },
         },
         {
-          id: "local.workflow-supervisor.transition",
+          id: "local.interlock.transition",
           title: "Approve the pending workflow transition (user grant)",
           group: "Workflow",
           palette: true,
-          slash: { name: "ws-transition", arguments: true },
+          slash: { name: "interlock-transition", arguments: true },
           run: (input?: string) => {
             const sessionID = context.ui.router.current()?.sessionID
             if (!sessionID) return
@@ -452,7 +452,7 @@ export default Plugin.define({
           return null
         }
         if (!badge.active && !badge.degraded) return null
-        const parts = [badge.degraded ? "ws:degraded" : `ws:${badge.mode}`]
+        const parts = [badge.degraded ? "interlock:degraded" : `interlock:${badge.mode}`]
         if (badge.stage) parts.push(badge.stage)
         // Increment 11 — the last gate judgment beside the stage: the
         // decision-relevant fact at a gate, distinct from the per-turn

@@ -1,4 +1,4 @@
-// Packaging increment 1 — workflow-doctor RED suite.
+// Packaging increment 1 — interlock-doctor RED suite.
 //
 // Contract: docs/phase-ratchet/workflow-supervisor-packaging.md
 // (Packaging increment 1: Doctor).
@@ -44,7 +44,7 @@ afterEach(async () => {
 })
 
 const SUPERVISOR_PLUGIN = {
-  id: "local.workflow-supervisor",
+  id: "local.interlock",
   source: {
     type: "local",
     path: "/Users/zach/Sync/Projects/src/workflow-supervisor/src/plugins/workflow-supervisor",
@@ -202,7 +202,7 @@ async function makeProject(options: ProjectOptions = {}): Promise<string> {
 }
 
 function doctorCommand(host: FakeHost): any {
-  const command = host.commands["workflow-doctor"]
+  const command = host.commands["interlock-doctor"]
   expect(command).toBeTruthy()
   return command
 }
@@ -234,11 +234,11 @@ async function snapshot(directory: string): Promise<string> {
   return lines.join("\n")
 }
 
-describe("workflow-doctor command registration", () => {
-  test("setup registers workflow-doctor through ctx.command.transform with a description and execute", async () => {
+describe("interlock-doctor command registration", () => {
+  test("setup registers interlock-doctor through ctx.command.transform with a description and execute", async () => {
     const project = await makeProject()
     const host = await startHost(project)
-    expect(Object.keys(host.commands)).toContain("workflow-doctor")
+    expect(Object.keys(host.commands)).toContain("interlock-doctor")
     const command = doctorCommand(host)
     expect(typeof command.description).toBe("string")
     expect(command.description.length).toBeGreaterThan(0)
@@ -252,17 +252,17 @@ describe("workflow-doctor command registration", () => {
   })
 })
 
-describe("workflow-doctor checks and report", () => {
+describe("interlock-doctor checks and report", () => {
   test("all checks pass: exact report, one synthetic message, no event, no mutation", async () => {
     const project = await makeProject({ state: "dir" })
     const before = await snapshot(project)
     const host = await startHost(project)
     await runDoctor(host)
     const report = [
-      "Workflow supervisor doctor: PASS",
+      "Interlock doctor: PASS",
       "",
       "[pass] reviewer-agent: workflow-reviewer is available",
-      "[pass] plugin-registration: 1 active registration (local.workflow-supervisor)",
+      "[pass] plugin-registration: 1 active registration (local.interlock)",
       "[pass] state-dir: readable (.opencode/workflow-state)",
       "",
       "All 3 checks passed.",
@@ -282,10 +282,10 @@ describe("workflow-doctor checks and report", () => {
     await runDoctor(host)
     expect(host.synthetics[0].text).toBe(
       [
-        "Workflow supervisor doctor: PASS",
+        "Interlock doctor: PASS",
         "",
         "[pass] reviewer-agent: workflow-reviewer is available",
-        "[pass] plugin-registration: 1 active registration (local.workflow-supervisor)",
+        "[pass] plugin-registration: 1 active registration (local.interlock)",
         "[pass] state-dir: not created yet (.opencode/workflow-state)",
         "",
         "All 3 checks passed.",
@@ -302,10 +302,10 @@ describe("workflow-doctor checks and report", () => {
     await runDoctor(host, "ses_no_agent")
     expect(host.synthetics[0].text).toBe(
       [
-        "Workflow supervisor doctor: FAIL",
+        "Interlock doctor: FAIL",
         "",
         "[fail] reviewer-agent: workflow-reviewer is not registered — install src/agents/workflow-reviewer.md in the host agents directory",
-        "[pass] plugin-registration: 1 active registration (local.workflow-supervisor)",
+        "[pass] plugin-registration: 1 active registration (local.interlock)",
         "[pass] state-dir: readable (.opencode/workflow-state)",
         "",
         "2/3 checks passed; failed: reviewer-agent.",
@@ -315,7 +315,7 @@ describe("workflow-doctor checks and report", () => {
     expect(events).toHaveLength(1)
     expect(events[0].payload).toEqual({
       code: "doctor_failed",
-      message: "Workflow supervisor doctor found failed checks: reviewer-agent",
+      message: "Interlock doctor found failed checks: reviewer-agent",
       fingerprint: "doctor:reviewer-agent",
     })
   })
@@ -327,9 +327,9 @@ describe("workflow-doctor checks and report", () => {
     })
     await runDoctor(host)
     expect(host.synthetics[0].text).toContain(
-      "[pass] plugin-registration: 1 active registration (local.workflow-supervisor)",
+      "[pass] plugin-registration: 1 active registration (local.interlock)",
     )
-    expect(host.synthetics[0].text).toContain("Workflow supervisor doctor: PASS")
+    expect(host.synthetics[0].text).toContain("Interlock doctor: PASS")
   })
 
   test("zero supervisor registrations fails the plugin check", async () => {
@@ -337,12 +337,12 @@ describe("workflow-doctor checks and report", () => {
     const host = await startHost(project, { plugins: UNRELATED_PLUGINS })
     await runDoctor(host)
     expect(host.synthetics[0].text).toContain(
-      "[fail] plugin-registration: no local.workflow-supervisor registration is loaded",
+      "[fail] plugin-registration: no local.interlock registration is loaded",
     )
     expect(host.synthetics[0].text).toContain("2/3 checks passed; failed: plugin-registration.")
     expect(configEvents(host)).toHaveLength(1)
     expect(configEvents(host)[0].payload.message).toBe(
-      "Workflow supervisor doctor found failed checks: plugin-registration",
+      "Interlock doctor found failed checks: plugin-registration",
     )
     expect(configEvents(host)[0].payload.fingerprint).toBe("doctor:plugin-registration")
   })
@@ -350,7 +350,7 @@ describe("workflow-doctor checks and report", () => {
   test("two supervisor registrations fail naming the count and both sources", async () => {
     const project = await makeProject()
     const second = {
-      id: "local.workflow-supervisor",
+      id: "local.interlock",
       source: { type: "local", path: "/old/opencode-config/src/plugins/workflow-supervisor" },
       features: { server: true },
       state: { status: "active" },
@@ -394,7 +394,7 @@ describe("workflow-doctor checks and report", () => {
   test("all three failures aggregate into one report and one event naming every failed id", async () => {
     const project = await makeProject({ state: "file", policy: true })
     const duplicate = {
-      id: "local.workflow-supervisor",
+      id: "local.interlock",
       source: { type: "local", path: "/old/opencode-config/src/plugins/workflow-supervisor" },
       features: { server: true },
       state: { status: "active" },
@@ -405,7 +405,7 @@ describe("workflow-doctor checks and report", () => {
     })
     await runDoctor(host, "ses_all_fail")
     const text = host.synthetics[0].text
-    expect(text.startsWith("Workflow supervisor doctor: FAIL")).toBe(true)
+    expect(text.startsWith("Interlock doctor: FAIL")).toBe(true)
     expect(text).toContain("[fail] reviewer-agent: workflow-reviewer is not registered")
     expect(text).toContain("[fail] plugin-registration: expected 1 registration, found 2")
     expect(text).toContain("[fail] state-dir: exists but is not a directory (.opencode/workflow-state)")
@@ -415,7 +415,7 @@ describe("workflow-doctor checks and report", () => {
     expect(events).toHaveLength(1)
     expect(events[0].payload).toEqual({
       code: "doctor_failed",
-      message: "Workflow supervisor doctor found failed checks: reviewer-agent, plugin-registration, state-dir",
+      message: "Interlock doctor found failed checks: reviewer-agent, plugin-registration, state-dir",
       fingerprint: "doctor:reviewer-agent,plugin-registration,state-dir",
     })
   })
@@ -428,7 +428,7 @@ describe("workflow-doctor checks and report", () => {
     expect(host.synthetics[0].text).toContain(
       "[fail] state-dir: exists but is not a directory (.opencode/workflow-state)",
     )
-    expect(host.synthetics[0].text).toContain("Workflow supervisor doctor: FAIL")
+    expect(host.synthetics[0].text).toContain("Interlock doctor: FAIL")
   })
 
   test("falls back to the context directory when session lookup fails", async () => {
@@ -461,7 +461,7 @@ describe("workflow-doctor checks and report", () => {
     const before = await snapshot(project)
     const host = await startHost(project, { agents: [] })
     await runDoctor(host)
-    expect(host.synthetics[0].text).toContain("Workflow supervisor doctor: FAIL")
+    expect(host.synthetics[0].text).toContain("Interlock doctor: FAIL")
     expect(await snapshot(project)).toBe(before)
   })
 })

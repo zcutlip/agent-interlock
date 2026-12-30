@@ -64,12 +64,12 @@ async function checkReviewerAgent(deps: DoctorDeps): Promise<{ ok: boolean; deta
 async function checkPluginRegistration(deps: DoctorDeps): Promise<{ ok: boolean; detail: string }> {
   try {
     const plugins = dataOf(await deps.listPlugins())
-    const matches = plugins.filter((entry) => entry?.id === "local.workflow-supervisor")
+    const matches = plugins.filter((entry) => entry?.id === "local.interlock")
     if (matches.length === 1) {
-      return { ok: true, detail: "1 active registration (local.workflow-supervisor)" }
+      return { ok: true, detail: "1 active registration (local.interlock)" }
     }
     if (matches.length === 0) {
-      return { ok: false, detail: "no local.workflow-supervisor registration is loaded" }
+      return { ok: false, detail: "no local.interlock registration is loaded" }
     }
     return {
       ok: false,
@@ -111,7 +111,7 @@ export async function runDoctor(deps: DoctorDeps): Promise<DoctorResult> {
   ]
   const failed = checks.filter((check) => !check.ok).map((check) => check.id)
   const passed = checks.length - failed.length
-  const lines = [`Workflow supervisor doctor: ${failed.length === 0 ? "PASS" : "FAIL"}`, ""]
+  const lines = [`Interlock doctor: ${failed.length === 0 ? "PASS" : "FAIL"}`, ""]
   for (const check of checks) {
     lines.push(`[${check.ok ? "pass" : "fail"}] ${check.id}: ${check.detail}`)
   }
@@ -125,7 +125,7 @@ export async function runDoctor(deps: DoctorDeps): Promise<DoctorResult> {
   if (failed.length > 0) {
     result.event = {
       code: "doctor_failed",
-      message: `Workflow supervisor doctor found failed checks: ${failed.join(", ")}`,
+      message: `Interlock doctor found failed checks: ${failed.join(", ")}`,
       fingerprint: `doctor:${failed.join(",")}`,
     }
   }

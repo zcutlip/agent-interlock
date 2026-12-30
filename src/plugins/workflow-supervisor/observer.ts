@@ -268,7 +268,7 @@ export class WorkflowObserver {
         // A16 — the observed turn's own changes, distinct from the shared
         // working tree the reviewer also sees.
         turnFiles: evidence.turnFiles,
-        // /ws-review <question> — the typed question is the review's
+        // /interlock-review <question> — the typed question is the review's
         // assignment; it rides the envelope and nothing else.
         question: typeof input?.question === "string" ? input.question : undefined,
         changedFiles: evidence.workingDiff

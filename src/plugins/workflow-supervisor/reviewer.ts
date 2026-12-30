@@ -46,7 +46,7 @@ export function envelope(input: {
    */
   stageRubric?: { stage: string; description: string }
 }): string {
-  // /ws-review <question> — the typed question is the assignment: it
+  // /interlock-review <question> — the typed question is the assignment: it
   // replaces the generic explicit-trigger request line, and the review
   // answers it directly. It takes precedence over the follow-up and
   // no-op markers, which describe automatic turns.
@@ -247,14 +247,14 @@ async function archiveReviewerSession(client: any, sessionID: string, location: 
     }
     const record = await client.session.get({ sessionID }).catch(() => null)
     const archived = record != null && (record.archived === true || record?.time?.archived != null)
-    console.log(`[workflow-supervisor] reviewer session ${sessionID} archive via ${channel}: ${archived ? "verified" : "NOT archived"}`)
+    console.log(`[interlock] reviewer session ${sessionID} archive via ${channel}: ${archived ? "verified" : "NOT archived"}`)
     if (!archived) {
       void new IncidentLog(location)
         .record({ kind: "archive_unverified", sessionID, detail: channel })
         .catch(() => {})
     }
   } catch (error) {
-    console.warn("[workflow-supervisor] reviewer session archive failed", {
+    console.warn("[interlock] reviewer session archive failed", {
       sessionID,
       channel,
       error: String(error),

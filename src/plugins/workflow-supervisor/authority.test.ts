@@ -352,7 +352,7 @@ describe("permission hook through production wiring", () => {
     await host.hooks.permission?.(event)
     expect(event.effect).toBe("deny")
     expect(event.message).toBe(
-      "workflow supervisor: the opencode CLI is reserved to the user; an agent may not start or call a server",
+      "Interlock: the opencode CLI is reserved to the user; an agent may not start or call a server",
     )
     const recorded = await waitFor(async () =>
       (await readIncidents(worktree)).some(
@@ -379,7 +379,7 @@ describe("permission hook through production wiring", () => {
     await host.hooks.permission?.(event)
     expect(event.effect).toBe("deny")
     expect(event.message).toBe(
-      "workflow supervisor: the opencode CLI is reserved to the user; an agent may not start or call a server",
+      "Interlock: the opencode CLI is reserved to the user; an agent may not start or call a server",
     )
     const recorded = await waitFor(async () =>
       (await readIncidents(worktree)).some(
@@ -496,7 +496,7 @@ describe("permission hook through production wiring", () => {
     await host.hooks.permission?.(event)
     expect(event.effect).toBe("deny")
     expect(event.message).toBe(
-      "workflow supervisor: the opencode CLI is reserved to the user; an agent may not start or call a server",
+      "Interlock: the opencode CLI is reserved to the user; an agent may not start or call a server",
     )
   })
 
@@ -519,7 +519,7 @@ describe("permission hook through production wiring", () => {
     const event: any = { action: "edit", resources: ["test/a.test.ts"], sessionID: "ses_lock" }
     await host.hooks.permission?.(event)
     expect(event.effect).toBe("deny")
-    expect(event.message).toBe("workflow supervisor: locked:red-green-tests")
+    expect(event.message).toBe("Interlock: locked:red-green-tests")
     const recorded = await waitFor(async () =>
       (await readIncidents(worktree)).some(
         (entry) =>

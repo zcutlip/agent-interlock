@@ -241,7 +241,7 @@ describe("workflow supervisor session visibility", () => {
       sessionID: "ses_observed",
       policy: { active: true, effectiveMode: "steer", contractPath: "/project/A/docs/contract.md" },
       view: { attempts: 1, limit: 3, hasUnresolved: true },
-      reassertion: "Workflow supervisor: Active contract: /project/A/docs/contract.md.",
+      reassertion: "Interlock: Active contract: /project/A/docs/contract.md.",
       steering: [{ sessionID: "ses_observed", checkpointID: "cp-1", text: "first", attempts: 1, time: 100 }],
       checkpoints: [{ id: "cp-1", status: "completed", verdict: "CONCERNS", trigger: "execution", requestedMode: "steer", effectiveMode: "steer", time: 100 }],
       latestReport: { path: "/project/A/.opencode/workflow-state/checkpoints/cp-1/report.md", text: findingsReport, truncated: false },
@@ -284,7 +284,7 @@ describe("workflow supervisor session visibility", () => {
   })
 })
 
-describe("workflow supervisor review question channel (/ws-review <question>)", () => {
+describe("workflow supervisor review question channel (/interlock-review <question>)", () => {
   test("checkpoint input accepts a question and still rejects unknown fields", async () => {
     const { checkpointInputSchema, parseCheckpointInput } = await import("./observer.ts")
     expect(checkpointInputSchema.properties.question).toEqual({ type: "string" })

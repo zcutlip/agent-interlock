@@ -65,7 +65,7 @@ describe("workflow supervisor steering", () => {
     const decision = steering.consider(input())
     expect(decision.action).toBe("steer")
     expect(decision.attempts).toBe(0)
-    expect(decision.text).toContain("Workflow supervisor checkpoint cp-test")
+    expect(decision.text).toContain("Interlock checkpoint cp-test")
     expect(decision.text).toContain("Verdict: CONCERNS")
     expect(decision.text).toContain("Minimum correction: Revert implementation changes.")
     expect(steering.context("ses_observed")).toContain("/project/A/AGENTS.md")

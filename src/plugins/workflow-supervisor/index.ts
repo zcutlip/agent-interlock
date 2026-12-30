@@ -94,7 +94,7 @@ function latestAssistantText(messages: any[]): string | undefined {
 }
 
 export default Plugin.define({
-  id: "local.workflow-supervisor",
+  id: "local.interlock",
   async setup(ctx) {
     const rpc = await ctx.rpc.register(WorkflowSupervisorRpc, {
       supervisionBadge: async (input: any) => {
@@ -214,7 +214,7 @@ export default Plugin.define({
       supervisionCheckpoint: async (input: any) => {
         const sessionID = typeof input?.sessionID === "string" ? input.sessionID : ""
         if (sessionID === "") return { sessionID, accepted: false }
-        // /ws-review <question> — the trailing text typed at the TUI
+        // /interlock-review <question> — the trailing text typed at the TUI
         // command rides through as the review's assignment; blank means
         // the plain explicit checkpoint of today.
         const question =
@@ -449,7 +449,7 @@ export default Plugin.define({
           : `workflow definition '${workflow}' did not resolve`
       emitConfigurationError(directory, {
         code: "workflow_fallback",
-        message: `Workflow supervisor: ${label}; running contract-only review in ${mode} mode (default applied)`,
+        message: `Interlock: ${label}; running contract-only review in ${mode} mode (default applied)`,
       })
       try {
         await ensureStateRoot(directory)
@@ -617,7 +617,7 @@ export default Plugin.define({
               sessionID,
               source: trigger === "execution"
                 ? "session.execution.succeeded"
-                : "workflow.checkpoint",
+                : "interlock.checkpoint",
               turnDiff: trigger === "execution"
                 ? "unavailable: plugin context exposes no session.diff"
                 : undefined,
@@ -657,11 +657,11 @@ export default Plugin.define({
         notify: async (error) => {
           await rpc.events.emit("configurationError", {
             code: String(error.code ?? "configuration_error"),
-            message: String(error.message ?? "Workflow supervisor configuration error"),
+            message: String(error.message ?? "Interlock configuration error"),
             fingerprint: String(error.fingerprint ?? error.code ?? "configuration_error"),
           })
         },
-        log: (error) => console.error("[workflow-supervisor]", error),
+        log: (error) => console.error("[interlock]", error),
         timeoutMs: 5 * 60 * 1_000,
       })
       observers.set(directory, observer)
@@ -670,7 +670,7 @@ export default Plugin.define({
 
     await ctx.tool.transform((editor) => {
       editor.namespace({
-        name: "workflow",
+        name: "interlock",
         description: "Passive workflow checkpoints backed by an independent reviewer",
       })
       editor.add({
@@ -771,16 +771,16 @@ export default Plugin.define({
       })
     })
 
-    // Packaging increment 1 — workflow-doctor. Additive and
+    // Packaging increment 1 — interlock-doctor. Additive and
     // feature-detected: contexts without a command API (the locked
     // authority-suite fake) keep their current setup behavior.
     const commandApi = (ctx as any).command
     if (commandApi && typeof commandApi.transform === "function") {
       await commandApi.transform((editor: any) => {
         editor.add({
-          name: "workflow-doctor",
+          name: "interlock-doctor",
           description:
-            "Check workflow supervisor setup: reviewer agent, plugin registration, and state-dir readability",
+            "Check Interlock setup: reviewer agent, plugin registration, and state-dir readability",
           execute: async ({ sessionID }: any) => {
             let directory = ctx.location.directory
             try {
@@ -813,7 +813,7 @@ export default Plugin.define({
       const lines: string[] = []
       if (supervisedSessions.has(sessionID)) {
         lines.push(
-          "Workflow supervisor: every finished turn in this project is independently reviewed. Findings are delivered as soon as each review completes; an idle session is woken to act on them. Present stage-complete only after the reviewer returns clean, or name the findings that remain and why they stand.",
+          "Interlock: every finished turn in this project is independently reviewed. Findings are delivered as soon as each review completes; an idle session is woken to act on them. Present stage-complete only after the reviewer returns clean, or name the findings that remain and why they stand.",
         )
       }
       const reassertion = steering.context(sessionID)
@@ -876,7 +876,7 @@ export default Plugin.define({
             if (invokesOpenCodeCli(rawPath)) {
               event.effect = "deny"
               event.message =
-                "workflow supervisor: the opencode CLI is reserved to the user; an agent may not start or call a server"
+                "Interlock: the opencode CLI is reserved to the user; an agent may not start or call a server"
               void new IncidentLog(directory)
                 .record({ kind: "cli_fence_denied", sessionID, detail: rawPath.slice(0, 300) })
                 .catch(() => {})
@@ -905,7 +905,7 @@ export default Plugin.define({
           })
           if (!verdict.writable) {
             event.effect = "deny"
-            event.message = `workflow supervisor: ${verdict.reason}`
+            event.message = `Interlock: ${verdict.reason}`
             void new IncidentLog(directory)
               .record({ kind: "write_fence_denied", sessionID, detail: `${relative}: ${verdict.reason}` })
               .catch(() => {})
@@ -1142,7 +1142,7 @@ export default Plugin.define({
           }
         } else if (decision.action === "escalate") {
           console.warn(
-            "[workflow-supervisor] steering limit reached",
+            "[interlock] steering limit reached",
             { sessionID, checkpointID: result.checkpointID, attempts: decision.attempts },
           )
           // A5 — user-facing escalation; the TUI toasts it.
@@ -1491,7 +1491,7 @@ export default Plugin.define({
       }
       degradedByDirectory.set(directory, degraded)
       emitConfigurationError(directory, degraded)
-      console.error("[workflow-supervisor] event stream failed", error)
+      console.error("[interlock] event stream failed", error)
     })
 
     return () => {

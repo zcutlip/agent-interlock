@@ -134,7 +134,7 @@ export function evidenceHash(value: Omit<WorkflowEvidence, "hash">): string {
     contractContent: value.contractContent,
     requestedMode: value.requestedMode,
     effectiveMode: value.effectiveMode,
-    // /ws-review <question> — the question is evidence identity, so two
+    // /interlock-review <question> — the question is evidence identity, so two
     // different questions on the same tree claim different checkpoints
     // instead of deduplicating into silence. Undefined serializes away
     // and leaves existing evidence hashes unchanged.
@@ -218,7 +218,7 @@ export function buildExplicitEvidence(input: {
     latestAssistantText: input.latestAssistantText,
     workingDiff,
     status: input.status ?? [],
-    // /ws-review <question> — hashed evidence identity, not provenance.
+    // /interlock-review <question> — hashed evidence identity, not provenance.
     question: input.question,
     completeness: {
       workingDiff: true,

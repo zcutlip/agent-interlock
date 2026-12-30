@@ -1,7 +1,7 @@
 import { Rpc } from "@opencode/plugin/rpc"
 
 export const WorkflowSupervisorRpc = Rpc.define({
-  id: "workflow-supervisor",
+  id: "interlock",
   methods: {
     supervisionBadge: {
       input: {

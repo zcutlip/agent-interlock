@@ -35,7 +35,7 @@ export function verdictOf(report: string): string {
  * frame the builder conversed with the user, asked questions, and proposed
  * rulings (sweep finding 2026-11-22).
  */
-export const WAKE_MARKER = "Workflow supervisor follow-up"
+export const WAKE_MARKER = "Interlock follow-up"
 
 export function wakeMessage(report: string): string {
   return [
@@ -93,7 +93,7 @@ function steeringText(input: {
   checkpointID: string
   report: string
 }): string {
-  return `Workflow supervisor checkpoint ${input.checkpointID} review:\n\n${input.report}`
+  return `Interlock checkpoint ${input.checkpointID} review:\n\n${input.report}`
 }
 
 /**
@@ -232,10 +232,10 @@ export class SteeringCoordinator {
       ? `Active contract: ${state.contractPath}`
       : "Active contract: unavailable"
     if (!state.report || !state.checkpointID) {
-      return `Workflow supervisor: ${contract}. No unresolved findings.`
+      return `Interlock: ${contract}. No unresolved findings.`
     }
     return [
-      `Workflow supervisor: ${contract}.`,
+      `Interlock: ${contract}.`,
       `Unresolved findings from checkpoint ${state.checkpointID}:`,
       state.report,
     ].join("\n")
