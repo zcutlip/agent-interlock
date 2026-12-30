@@ -23,7 +23,7 @@
 - `docs/README.md` — the documentation map. Active layers: `docs/10-requirements.md`, `docs/20-format/`, `docs/50-engine/`, `docs/60-harnesses/opencode/`, `docs/70-project/`; records: `docs/80-records/`; reference: `docs/90-reference/`.
 - `docs/80-records/` — phase contracts, build plans, audits, per-increment and repair gate files, and decision records; the historical container is no longer `phase-ratchet`. `docs/90-reference/10-challenges.md` is the harness-agnostic transfer log.
 - `docs/claude-port/` is a git submodule (the Companion's full document set).
-- `assets/` — brand assets and their generator (`assets/src/`). Logo candidates, pre-rename outputs, fonts, and the venv are gitignored; the chosen logo must be tracked, because the root README links it.
+- `assets/` — brand assets and their generator (`assets/src/`). Logo candidates and pre-rename outputs are tracked (committed `1302ca1`); `/assets/src/.fonts/` and `/assets/src/.venv/` are gitignored. The chosen logo must stay tracked, because the root README links it.
 - `.opencode/workflow-review/` is transient evidence I write for reviewers (gitignored). Verdicts live in `docs/80-records/` gate files, never there.
 
 ## Build ritual (Phase 4)
