@@ -1,4 +1,4 @@
-# AGENTS.md — workflow-supervisor
+# AGENTS.md — Interlock
 
 ## Code exploration
 - Start with the codebase index when it is enabled: use the index retrieval tools (`codebase_search`, `codebase_peek`, `codebase_context`) before `read`/`grep`/`glob` — it is very fast and token-efficient. If unsure it exists, check `index_status`; build it with `/index` when missing.
@@ -17,7 +17,7 @@
 - No `.opencode/workflow.jsonc` exists here, so the plugin is inert in this checkout — nothing fires automatically.
 
 ## Layout
-- `src/plugins/workflow-supervisor/` — plugin modules with colocated `*.test.ts` suites. Locked suites are hash-pinned in the Phase 4 contract: never edit them; change them only by recorded amendment with a fresh run.
+- `src/plugins/workflow-supervisor/` — retained pre-rename path for Interlock plugin modules with colocated `*.test.ts` suites. Locked suites are hash-pinned in the Phase 4 contract: never edit them; change them only by recorded amendment with a fresh run.
 - `src/plugins/workflow-supervisor/workflows/` — the four built-in workflow definitions as shipped fixtures. `skills/definition-authoring/` — the definition-authoring skill.
 - `docs/30-glossary.md` — the project's vocabulary: one meaning per term, words to avoid. Read it before writing docs.
 - `docs/README.md` — the documentation map. Active layers: `docs/10-requirements.md`, `docs/20-format/`, `docs/50-engine/`, `docs/60-harnesses/opencode/`, `docs/70-project/`; records: `docs/80-records/`; reference: `docs/90-reference/`.

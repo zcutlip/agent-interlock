@@ -1,6 +1,6 @@
 # OpenCode
 
-The OpenCode V2 (server-plugin) implementation of the workflow supervisor.
+The OpenCode V2 (server-plugin) implementation of Interlock.
 
 | Document | Read it for |
 | --- | --- |

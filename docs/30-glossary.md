@@ -26,8 +26,9 @@ than repeated on every row.
 | **User** | The person who owns the policy, grants approvals and overrides, and receives escalations. Owns the authority over a gate's outcome; where the contract permits, a clean gate may also advance automatically on recorded results (see Grant). |
 | **Builder** | The agent session doing the project work. One builder throughout; the stage rules, not a different agent, constrain it. |
 | **Reviewer** | A fresh, evidence-bound, read-only agent session started for one checkpoint or one transition review. Its verdict is input to a gate's decision, never a grant or a state change. |
+| **Interlock** *(project-specific)* | The name of this project and its OpenCode plugin. "Workflow supervisor" remains the generic kind of system; retained source and runtime paths are implementation names, not the product name. |
 | **Workflow supervisor** *(shared)* | The whole deterministic extension: the plugin server half, the TUI half, the reviewer agent, the state on disk. Never a model itself except through the reviewer it launches. "Supervisor" alone is avoided — see Words to avoid. |
-| **Plugin** *(project-specific)* | The OpenCode implementation of the workflow supervisor: `src/plugins/workflow-supervisor/`. The Companion's equivalent is its "engine plus adapters" package; the word plugin is the host's packaging term. |
+| **Plugin** *(project-specific)* | The OpenCode implementation of Interlock: `src/plugins/workflow-supervisor/` (retained pre-rename path). The Companion's equivalent is its "engine plus adapters" package; the word plugin is the host's packaging term. |
 | **Engine** *(shared)* | The part of the supervisor that holds all logic: here, the server-side modules of the plugin (`index.ts` and the `*.ts` logic beside it). Everything host-facing is an adapter. |
 | **Adapter** *(shared)* | A thin program that connects a host mechanism — a hook, an RPC method, a TUI command — to the engine, holding no logic. Here: the event subscription glue, the RPC channel, the TUI command shims. |
 | **Host** | OpenCode — the process that loads the plugin and delivers events (sessions, executions, tool calls). |
@@ -68,7 +69,7 @@ than repeated on every row.
 | --- | --- |
 | **Checkpoint** *(shared)* | One review of the work at a moment: evidence captured, a reviewer run, a durable report and ledger entry. A checkpoint is never a transition. |
 | **Checkpoint trigger** *(shared)* | What started a checkpoint: `execution` (turn end), `explicit` (user command), or `transition` (a `review` rule inside a transition request). |
-| **User command** *(shared)* | A slash command the user types in the TUI, not a prompt sent through the builder (for example `/ws-review`, `/ws-start`, `/ws-transition`, `/ws-collab`, `/ws-mute`). |
+| **User command** *(shared)* | A slash command the user types in the TUI, not a prompt sent through the builder (for example `/interlock-review`, `/interlock-start`, `/interlock-transition`, `/interlock-collab`, `/interlock-mute`). |
 | **Turn review** *(shared concept)* | A checkpoint with trigger `execution`: the automatic review fired when a session's turn ends. It judges the turn's claims and work; its verdict is the one retained on the badge's `review:` field. |
 | **Transition review** *(shared concept)* | The reviewer run for a transition's `review` rules. Its judgment is recorded in the transition record and ledger; the badge's separate `gate:` field carries the latest transition outcome, never the turn-review verdict. |
 | **Increment review** | The build-process gate over one Phase 4 increment's RED suite or implementation. Not a transition gate — see Words to avoid. |
@@ -154,7 +155,7 @@ than repeated on every row.
 | "gate" for build reviews | Same word, different mechanism. | "increment review" |
 | "playbook" for a workflow definition | The policy field was renamed `workflow` on 2026-12-07 and the old name is rejected; "workflow definition" is the term for the file. | "workflow definition" (or "definition"); policy field `workflow` |
 | "lock" for the state mutex | "Lock" always means the file-freeze mechanism. | "state mutex" |
-| "supervisor" alone | The host's sandboxing parent process (nono's supervisor) shares the name. | "workflow supervisor" |
+| "supervisor" alone | The host's sandboxing parent process (nono's supervisor) shares the name. | "workflow supervisor" for the generic role; "Interlock" for this project |
 | "supervision" alone | Reserved for the attended/unattended axis; the project's activity is workflow supervision. | "supervision mode" or "workflow supervision" |
 | "waiver" | Same concept as an override; the Companion's word and our ledger's word are "override". | "override" |
 | "steering log" as a concept name | It is a file name; the concept is the delivery record. | "delivery record" (file: `steering.jsonl`) |
@@ -163,4 +164,4 @@ than repeated on every row.
 | "step" for a workflow stage | "Step" is reserved for where an increment stands in the build ritual; a workflow's named unit is a stage. | "stage" (workflow) / "step" (build) |
 | "role" alone | It means path role, command role, or an actor. | "path role", "command role", or the actor's name |
 | "approval" for a clean automatic grant | Approval is the user's explicit consent; a clean gate advances by automatic grant. | "grant" (automatic grant / user grant) |
-| "engine" and "supervisor" as two names for one thing | The supervisor is the whole; the engine is the logic inside it. | "engine" for logic, "adapter" for host-facing glue, "workflow supervisor" for the whole |
+| "engine" and "supervisor" as two names for one thing | The supervisor is the whole; the engine is the logic inside it. | "engine" for logic, "adapter" for host-facing glue, "workflow supervisor" for the generic whole, "Interlock" for this project |

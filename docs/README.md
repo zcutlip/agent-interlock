@@ -1,6 +1,6 @@
 # Documentation
 
-The design documents for the workflow supervisor, a deterministic supervision
+The design documents for Interlock, a deterministic supervision
 layer for coding-agent workflows. The implementation is in progress; the root
 [README](../README.md) carries the current usability warning.
 

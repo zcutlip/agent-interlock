@@ -215,18 +215,18 @@ it. Do not move the window on failure.
 ### 11. User commands, pin checks, reload, cancellation — partial/gap
 
 OpenCode already exposes TUI slash commands (`tui.tsx:300-430`:
-`/ws-review`, `/ws-start`, `/ws-transition`, `/ws-collab`, `/ws-mute`) and no
+`/interlock-review`, `/interlock-start`, `/interlock-transition`, `/interlock-collab`, `/interlock-mute`) and no
 model-facing user-command expansion path; the actual plugin tools are separate
-(`workflow.checkpoint`, `workflow.transition`). Missing: `/ws-reload`, an
+(`interlock.checkpoint`, `interlock.transition`). Missing: `/interlock-reload`, an
 active-instance pin check before an explicit review, and a cancellation path
 for a review running from the command. `reloadPins` exists as a tested
 primitive (`definition.ts:822-834`) but has no RPC/TUI caller.
 
-**OpenCode response:** add `workflowReload` RPC plus `/ws-reload`: re-resolve
+**OpenCode response:** add `workflowReload` RPC plus `/interlock-reload`: re-resolve
 policy and definition, refuse while no instance is active, write nothing on
 unchanged pins, reject a definition missing the current stage, end the
 instance on an inert policy, otherwise update pins/policy hash and append an
-`instance-reloaded` ledger entry. Have `/ws-review` check active pins first
+`instance-reloaded` ledger entry. Have `/interlock-review` check active pins first
 and name mismatch with the reload instruction. Probe whether a TUI command
 invocation can be cancelled/interrupted and ensure the reviewer session is
 interrupted with no leftover session state.
@@ -265,7 +265,7 @@ re-injection.
 ### 14. Approval surface and sandbox — implemented operational guards; C14 limit remains
 
 OpenCode has no C14 user-only authenticated input. Our implementation uses a
-TUI command (`/ws-transition`) plus `server-mode.ts` (authority RPCs refuse
+TUI command (`/interlock-transition`) plus `server-mode.ts` (authority RPCs refuse
 outside a private `--standalone` server argument shape) and `cli-guard.ts`
 (lexical denial of agent shell invocations of the opencode CLI, with recorded
 incident), while same-user-writable config, code, state and service.json

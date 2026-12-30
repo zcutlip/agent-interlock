@@ -1,6 +1,6 @@
-# workflow-supervisor
+# Interlock
 
-Independent-reviewer supervision for coding-agent workflows: per-turn checkpoints, badge verdicts, steering and deterministic gates. The plugin is the OpenCode adapter/package of the workflow supervisor; it is globally installed but inert until a project opts in. It never edits project code; at a transition it runs the definition's pinned command in gate code and advances a stage only when the gate grants the transition.
+Independent-reviewer supervision for coding-agent workflows: per-turn checkpoints, badge verdicts, steering and deterministic gates. This is the OpenCode adapter/package for Interlock; it is globally installed but inert until a project opts in. It never edits project code; at a transition it runs the definition's pinned command in gate code and advances a stage only when the gate grants the transition.
 
 ## Usage
 
@@ -39,16 +39,16 @@ repository root:
 
 Automatic checkpoints fire on every `session.execution.succeeded` in an
 enabled project. Explicit checkpoints are available through the `checkpoint`
-tool in the `workflow` namespace; the tool returns a checkpoint ID and state
+tool in the `interlock` namespace; the tool returns a checkpoint ID and state
 path, not the report itself.
 
-In the TUI, supervised sessions show a `ws:<mode>` footer badge (with
+In the TUI, supervised sessions show a `interlock:<mode>` footer badge (with
 steering attempts when unresolved findings exist). The latest review remains
 visible as `review:<outcome> <checkpoint-id>` after the badge stops pulsing:
 `clean`, `concerns`, `insufficient`, `supports`, `failed`, or `unknown`. The
 marker is read from the durable checkpoint for that session and therefore
 survives restarts; it reports the review, never grants a transition. Click the
-badge or run `/ws` to open the supervisor panel: the reasserted context, the
+badge or run `/interlock` to open the supervisor panel: the reasserted context, the
 steering texts delivered to the builder verbatim, recent checkpoints with
 verdicts, and the latest report.
 
@@ -115,14 +115,14 @@ The badge and panel depend on surfaces where only some behavior is verified:
   badge makes).
 - Mouse events in footer slot content: `onMouseDown` works in
   `sidebar.content` (probe-verified 2.3.0), but the footer variant is
-  unverified. `/ws` or the palette command is the reliable opener.
+  unverified. `/interlock` or the palette command is the reliable opener.
 - Panel scrolling for long report text is host-owned and unverified with
   long content; the report is capped at 20,000 characters and its file path
   is shown so the full text stays reachable.
 - Only documented theme tokens are used (`theme.text.base`).
 
 Every fetch, event, and failure is logged to
-`~/.local/share/opencode/workflow-supervisor-debug.log` — read that before
+`~/.local/share/opencode/interlock-debug.log` — read that before
 assuming this part broke after an OpenCode upgrade.
 
 ## Limits

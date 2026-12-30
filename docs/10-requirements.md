@@ -1,4 +1,4 @@
-# Workflow Supervisor — Portable Requirements
+# Interlock — Portable Requirements
 
 Status: draft. These requirements are harness-agnostic: they
 describe what must exist and what must happen, not which host APIs provide it.

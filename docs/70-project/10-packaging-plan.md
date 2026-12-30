@@ -1,6 +1,6 @@
 # Packaging and publish plan
 
-Status: in progress. Goal: the workflow supervisor installs from a single
+Status: in progress. Goal: Interlock installs from a single
 published package with no companion files the consumer maintains by hand.
 Packaging increment 1 (doctor) was implemented and gated on 2026-12-18
 ([packaging record](../80-records/workflow-supervisor-packaging.md)); installer
@@ -26,7 +26,7 @@ companion config outside the package, bootstrap copies bundled agent
 files into the host agents dir, and a `doctor` command verifies setup
 instead of letting a skipped step fail silently.
 
-- **Doctor first.** A `workflow-doctor` server command checking
+- **Doctor first.** An `interlock-doctor` server command checking
   reviewer-agent resolution, single plugin registration, and state-dir
   readability. No filesystem mutation, testable here with the existing
   fake-client test pattern. A forgotten install step should fail

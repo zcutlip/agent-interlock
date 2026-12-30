@@ -19,7 +19,7 @@ The authority model separates requesting from granting: a transition is
 granted either by the user interactively or automatically by gate code
 when the declared rules are clean, and the requesting builder must never
 grant its own request. On this host the interactive path is the
-`/ws-transition` TUI command calling the supervisor's plugin RPC,
+`/interlock-transition` TUI command calling the supervisor's plugin RPC,
 recorded as a ledger entry with `source: "user-command"`. The question:
 can a supervised agent's shell forge such a grant by calling the same
 RPC directly?
@@ -36,7 +36,7 @@ RPC directly?
 2. **The official CLI authenticates without the caller supplying
    anything.**
    `opencode api GET /api/info` → `{"version":"2.5.1","pid":…,…}`.
-   `opencode api POST /api/rpc/workflow-supervisor/supervisionBadge -d
+   `opencode api POST /api/rpc/interlock/supervisionBadge -d
    '{"sessionID":"ses_x"}'` → reached the plugin RPC (`rpc.invalid_input`).
    Against an explicit `--server <url>` without the password, the CLI
    fails: "requires a password; set OPENCODE_PASSWORD".
@@ -84,7 +84,7 @@ stdio server argument shape:
   the TUI with --standalone".
 - Live probe against the service, authenticated with its own
   same-user-readable password:
-  `POST /api/rpc/workflow-supervisor/workflowStart` with
+  `POST /api/rpc/interlock/workflowStart` with
   `{"input":{"sessionID":"ses_probe"}}` → HTTP 200,
   `{"reason":"authority requires a private server: run the TUI with
   --standalone"}`. The probe demonstrates that the service argument

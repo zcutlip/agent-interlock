@@ -1,6 +1,6 @@
 # Project
 
-Planning for the workflow supervisor build. Nothing here specifies runtime
+Planning for the Interlock build. Nothing here specifies runtime
 behavior, so code and tests never trace to it.
 
 | Document | Read it for |

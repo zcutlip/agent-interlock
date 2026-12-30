@@ -1,4 +1,4 @@
-# rag-mcp project config (workflow-supervisor). Committed for portability.
+# rag-mcp project config (Interlock). Committed for portability.
 [chroma]
 persist_dir = "./.chroma"
 

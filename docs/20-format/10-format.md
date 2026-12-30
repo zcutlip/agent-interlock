@@ -1,4 +1,4 @@
-# Workflow Supervisor — Workflow Format and Portability
+# Interlock — Workflow Format and Portability
 
 Status: adopted design. This document states the portable format contract and
 its design philosophy for this project. It adopts the Companion workflow
