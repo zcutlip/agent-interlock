@@ -27,6 +27,7 @@ files now live in this folder.
 | [Documentation restructure audit](documentation-restructure-audit.md) | Consistency review of the portable requirements, format, glossary, engine, and harness documentation update. |
 | [Requirements alignment review](workflow-supervisor-requirements-alignment-review.md) | Implementation handoff: verified requirement gaps, packaging readiness, and proposed increment sequence. |
 | [Interlock rename](interlock-rename.md) | Product rename map, retained identifiers, locked-suite amendments, and live verification. |
+| [Interlock rename review](interlock-rename-review.md) | Independent review of the rename, including authority-evidence and locked-amendment findings. |
 | [Authority repair capture](workflow-supervisor-authority-repair-capture.md) | Authority review, repair decision, and acceptance criteria. |
 
 ## Increment gates
