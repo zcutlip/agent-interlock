@@ -1,4 +1,4 @@
-# Workflow supervisor — challenge log
+# Interlock — challenge log
 
 Problems surfaced while building and iterating. Each entry: the challenge,
 then the resolution that worked, or the open status and direction. The final

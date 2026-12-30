@@ -66,3 +66,12 @@ Status: applied 2026-12-29. User approved amendments to the three locked suites 
 - The global `~/.config/opencode/opencode.jsonc` currently has no workflow-supervisor plugin entry, so there is no global plugin pointer to update.
 - Scripts, keybindings, and callers using `/ws-*`, `workflow.checkpoint` / `workflow.transition`, `/api/rpc/workflow-supervisor/*`, or `workflow-doctor` must use the new names above.
 - Gitignored `docs/assets/workflow-supervisor-*` branding inputs were not modified; rename/regenerate them separately if they are published.
+
+## Independent review corrections (2026-12-29)
+
+- **M1 resolved:** `docs/60-harnesses/opencode/20-authority-boundary.md` now preserves the pre-rename `/api/rpc/workflow-supervisor/*` routes actually measured on 2026-12-11, labels them as pre-rename evidence, and distinguishes the current `/api/rpc/interlock/*` namespace and its rename-era probe outcome. Current design references such as `/interlock-transition` remain renamed.
+- **m1 resolved:** `docs/90-reference/10-challenges.md` now opens with `# Interlock — challenge log`; its historical content is unchanged.
+- **M2 resolved — retrospective evidence, not pre-edit RED:** an `ec57a0d` source snapshot was materialized with `git archive`, then only the three amended test files were copied over it. Their SHA-256 hashes match the current amended files exactly (hashes above).
+  - Pre-rename implementation + amended tests: **42 pass / 19 fail / 199 assertions; 61 tests across 3 files; exit 1**. Failure decomposition: **14 doctor** (one `interlock-doctor` versus `workflow-doctor` command-name mismatch, thirteen missing `interlock-doctor` command lookups returning `undefined`), **4 authority** (three CLI-denial prefix mismatches and one `Interlock: locked:red-green-tests` versus `workflow supervisor: locked:red-green-tests` mismatch), and **1 steering** (`Interlock checkpoint cp-test` versus `Workflow supervisor checkpoint cp-test`).
+  - Current renamed implementation + amended tests: **453 pass / 0 fail / 1,532 assertions; 24 files; exit 0**, matching the `ec57a0d` baseline.
+  - Raw evidence: `.opencode/workflow-review/interlock-retro-red.xml` and `.opencode/workflow-review/interlock-retro-green.xml`.

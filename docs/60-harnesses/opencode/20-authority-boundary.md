@@ -13,6 +13,12 @@ Both sessions' servers were the private `serve --stdio --port 0` children of
 their TUIs. Later probes also exercised the shared background service
 (`opencode service`).
 
+The RPC route strings in the measurements below are the pre-rename
+`/api/rpc/workflow-supervisor/*` paths actually exercised. The current product
+uses `/api/rpc/interlock/*`. The 2026-12-29 rename-era direct CLI probe on
+OpenCode 2.7.0 returned `rpc.unavailable`; the TUI badge and panel exercised
+the renamed RPC successfully (see `docs/80-records/interlock-rename.md`).
+
 ## The question
 
 The authority model separates requesting from granting: a transition is
@@ -36,7 +42,7 @@ RPC directly?
 2. **The official CLI authenticates without the caller supplying
    anything.**
    `opencode api GET /api/info` → `{"version":"2.5.1","pid":…,…}`.
-   `opencode api POST /api/rpc/interlock/supervisionBadge -d
+   `opencode api POST /api/rpc/workflow-supervisor/supervisionBadge -d
    '{"sessionID":"ses_x"}'` → reached the plugin RPC (`rpc.invalid_input`).
    Against an explicit `--server <url>` without the password, the CLI
    fails: "requires a password; set OPENCODE_PASSWORD".
@@ -84,7 +90,7 @@ stdio server argument shape:
   the TUI with --standalone".
 - Live probe against the service, authenticated with its own
   same-user-readable password:
-  `POST /api/rpc/interlock/workflowStart` with
+  `POST /api/rpc/workflow-supervisor/workflowStart` with
   `{"input":{"sessionID":"ses_probe"}}` → HTTP 200,
   `{"reason":"authority requires a private server: run the TUI with
   --standalone"}`. The probe demonstrates that the service argument
