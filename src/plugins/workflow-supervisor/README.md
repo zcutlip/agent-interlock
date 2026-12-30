@@ -42,7 +42,7 @@ enabled project. Explicit checkpoints are available through the `checkpoint`
 tool in the `interlock` namespace; the tool returns a checkpoint ID and state
 path, not the report itself.
 
-In the TUI, supervised sessions show a `interlock:<mode>` footer badge (with
+In the TUI, supervised sessions show an `interlock:<mode>` footer badge (with
 steering attempts when unresolved findings exist). The latest review remains
 visible as `review:<outcome> <checkpoint-id>` after the badge stops pulsing:
 `clean`, `concerns`, `insufficient`, `supports`, `failed`, or `unknown`. The
