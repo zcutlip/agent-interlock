@@ -57,6 +57,8 @@ files now live in this folder.
 | [Packaging Doctor contract](workflow-supervisor-packaging.md) | Packaging increment 1 specification, status, and verified host facts. |
 | [Packaging Doctor RED gate](packaging-doctor-red-gate.md) | RED gate verdict for the Doctor command. |
 | [Packaging Doctor implementation gate](packaging-doctor-implementation-gate.md) | Implementation gate verdict and resolution for the Doctor command. |
+| [C6 RED gate](c6-red-gate.md) | Four-round RED gate verdicts, lock record, and amendment A1 for C6. |
+| [C6 implementation gate](c6-implementation-gate.md) | Two-round implementation gate verdict and C6 delivery record. |
 
 ## Superseded suites
 
