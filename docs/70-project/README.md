@@ -1,11 +1,14 @@
 # Project
 
-Planning for the Interlock build. Nothing here specifies runtime
-behavior, so code and tests never trace to it.
+Planning for the Interlock build. Planning notes here do not specify runtime
+behavior; active increment contracts kept here (the C6 contract) do, and code
+and tests may trace to them.
 
 | Document | Read it for |
 | --- | --- |
 | [Packaging plan](10-packaging-plan.md) | The current packaging and publish plan, constraints, and open questions. |
+| [Requirements alignment plan](20-requirements-alignment-plan.md) | The complete 68-requirement conformance inventory, statuses, evidence, and ordered increment map. |
+| [C6 policy and state write denial contract](30-c6-policy-state-denial.md) | The first runtime repair increment: protected-path denial in every mode and failure path. |
 
 Historical build plans, contracts, audits, and gate verdicts are preserved
 under [Records](../80-records/README.md).
