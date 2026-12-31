@@ -1,11 +1,14 @@
 # Packaging and publish plan
 
-Status: in progress. Goal: Interlock installs from a single
-published package with no companion files the consumer maintains by hand.
-Packaging increment 1 (doctor) was implemented and gated on 2026-12-18
-([packaging record](../80-records/workflow-supervisor-packaging.md)); installer
-next. Interim is machine-local symlinks (plugin dir + reviewer agent into the
-live config); see project README.
+Status: paused after doctor pending runtime conformance repairs. Goal: Interlock
+installs from a single published package with no companion files the consumer
+maintains by hand. Packaging increment 1 (doctor) was implemented and gated on
+2026-12-18 ([packaging record](../80-records/workflow-supervisor-packaging.md)).
+The approved [requirements alignment sequence](20-requirements-alignment-plan.md)
+resumes packaging with package layout and doctor-contract work after the
+runtime repairs; the installer follows that, not the earlier installer-next
+placement. Interim is machine-local symlinks (plugin dir + reviewer agent into
+the live config); see project README.
 
 ## Constraints (verified, not assumed)
 
@@ -31,8 +34,11 @@ instead of letting a skipped step fail silently.
   readability. No filesystem mutation, testable here with the existing
   fake-client test pattern. A forgotten install step should fail
   visibly, not as an empty review.
-- **Installer second.** Automates the symlink step and prints the
-  permissions snippet. Idempotent; safe to re-run.
+- **Package layout and doctor contract before the installer.** Decide and test
+  the actual package contents, then amend the doctor contract for install-time
+  checks; the upload/install step follows that contract.
+- **Installer last.** Automates the symlink step and prints the permissions
+  snippet. Idempotent; safe to re-run.
 
 ## Open questions (deferred to publish time)
 

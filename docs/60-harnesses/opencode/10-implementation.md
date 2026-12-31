@@ -334,28 +334,60 @@ implementation's conformance status:
 
 ## Requirement status notes
 
-These notes record where the OpenCode implementation currently falls short of
-the portable [requirements](../../10-requirements.md). The requirements
-document stays harness-agnostic; these are the OpenCode gaps corresponding to
-requirements adopted in the 2026-12-26 revision.
+The complete 68-ID conformance inventory — 23 implemented, 30 partial, 15 gap
+after the C6 repair, each with direct evidence and an owning increment — is maintained in the
+[requirements alignment plan](../../70-project/20-requirements-alignment-plan.md).
+The requirements document stays harness-agnostic; the notes below are the
+OpenCode shortfall summary and are not a second inventory.
 
-| Requirement | Current OpenCode status |
-| --- | --- |
-| R-ACT-2 / C6 — policy and definition write denial | Plugin permission hook fails open on error, and static host permission rules do not establish policy, definition, and state write denial across all modes, off/manual, and failure paths ([authority boundary](20-authority-boundary.md)). C6 is unsatisfied in every mode; automatic `advisory`/`steer` and C6-dependent manual review are nonconforming as well as `enforce` until every path denies. |
-| R-ACT-8 — user-scoped settings | No dedicated settings file; reviewer identity/profile comes from user-scoped agent configuration. |
-| R-ACT-9 — re-pinning without restart | Not yet wired: the re-pin primitive exists, but no user reload command calls it. |
-| R-ACT-10 — supervisor user commands | No reload command; command registration and testing have not been audited against these clauses. |
-| R-OBS-3 — checkpoint identity and attempts | Still includes the raw question in evidence identity and has no attempt field. |
-| R-OBS-7 — stale reviews | Not yet in the implementation. |
-| R-OBS-9 — write-event window | Still derives the turn window from execution-start events and has no `windowEnd` ledger field. |
-| R-EVI-3 — whole-log observation | Observation is currently computed from the cycle-scoped window. |
-| R-EVI-6 — snapshot storage | Snapshot content is currently materialized under the state directory. |
-| R-EVI-7 — prompt capture and write attribution | Still reads the latest request from session context messages and has no separate prompt-event record. |
-| R-REV-6 — failure kinds | Does not yet classify failure kinds or use structured reports. |
-| R-REP-4 — structured report | Still parses reviewer prose for verdicts and findings. |
-| R-STG-4 — reassertion cadence | Currently emits the reminder on every context call. |
-| R-FMT-3 — shared state mutex | PID-file mutex does not interoperate with Companion `flock`; concurrent cooperating writers unsupported and sequential takeover not yet supported until other gaps close. |
-| R-FMT-4 — extension fields | `readInstance` rejects unknown extension fields instead of ignoring and preserving them. |
+| Requirement | Status | Current OpenCode status |
+| --- | --- | --- |
+| R-ACT-1 — activation and manual review | partial | Off/absent policy also disables explicit manual review. |
+| R-ACT-2 — policy boundary / C6 | implemented | Permission hook denies protected policy/definition/state edit and write actions in every mode and failure path; locked `c6.test.ts` and `c6-implementation-gate.md` SUPPORTS_TRANSITION. |
+| R-ACT-4 — definition resolution | partial | Project/builtin tiers resolve; user tier is not wired in production. |
+| R-ACT-6 — malformed config fails closed | partial | Policy errors surface; definition-resolution errors can be swallowed in automatic paths. |
+| R-ACT-7 — adoption baseline | partial | Commit/contract hash recorded; full baseline is incomplete. |
+| R-ACT-8 — user-scoped settings | gap | No dedicated settings schema; reviewer identity comes from user-scoped agent configuration. |
+| R-ACT-9 — re-pinning without restart | gap | Re-pin primitive exists; no reload command calls it. |
+| R-ACT-10 — supervisor user commands | partial | Commands exist; no reload, pin check, cancellation, or clause audit. |
+| R-OBS-2 — manual review availability | partial | Disabled when policy is absent/off. |
+| R-OBS-3 — checkpoint identity and attempts | gap | Raw question is hashed into evidence identity; no attempts or `earlier` pointers. |
+| R-OBS-5 — evidence size limits | partial | Only truncated working diff is blocked; prompt/assistant limits are absent. |
+| R-OBS-7 — stale reviews | gap | No post-review tree comparison or `stale` mark. |
+| R-OBS-8 — event exception isolation | gap | One outer subscription catch; a throwing event body ends observation. |
+| R-OBS-9 — write-event window | gap | Turn window is in-memory from execution-start events; no `windowEnd`. |
+| R-EVI-1 — minimum evidence | partial | Most fields captured; no captured-at provenance timestamp. |
+| R-EVI-2 — completeness flags | gap | Required prompt/assistant completeness flags are missing. |
+| R-EVI-3 — whole-log observation | gap | Observation remains cycle-scoped. |
+| R-EVI-4 — tests-first ordering | partial | Observed-order evaluator exists; whole-log unobserved coverage is incomplete. |
+| R-EVI-5 — reviewer envelope | partial | Inline prose envelope; `Mode: checkpoint` only; no structured envelope file. |
+| R-EVI-6 — snapshot storage | gap | Snapshot blobs live under the state directory; no git-object capture or limits. |
+| R-EVI-7 — prompt capture and write attribution | gap | Request read from context; prompt hook records no text; no child `agentId` attribution. |
+| R-REV-1 — reviewer isolation | partial | Fresh read-only session exists; host isolation is unprobed. |
+| R-REV-5 — reviewer bounds | partial | Fixed 5-minute deadline; no configurable limits or command cancellation. |
+| R-REV-6 — failure kinds | gap | Generic failure; no typed taxonomy or schema classification. |
+| R-REV-8 — reviewer instructions | partial | Most invariants present; structured verified-rules and machinery-gap wording incomplete. |
+| R-REP-1 — report mode/verdict | partial | Hardcoded checkpoint prose; no `full` mode or validation. |
+| R-REP-2 — finding fields | partial | Fields requested in prose; heuristics discover severity/repeats; no finding IDs. |
+| R-REP-3 — unknowns | partial | Prose only; not validated or structured. |
+| R-REP-4 — structured report | gap | Reviewer prose is regex-parsed; no `report.json` or closed schema. |
+| R-LED-2 — hash-chained ledger | partial | Instance/transition ledger is chained; checkpoint `index.jsonl` is not. |
+| R-LED-3 — checkpoint artifacts | partial | Checkpoint/evidence/events/report.md exist; no envelope or `report.json`. |
+| R-LED-4 — recovery | partial | Persistent claim directories; no abandoned-claim recovery. |
+| R-LED-5 — supervisor failures | partial | Incidents lack `ledgerSeq`; `errors.jsonl` is separate. |
+| R-LED-6 — state-write concurrency | gap | Checkpoint writes are not atomic or mutex-serialized and evidence precedes events. |
+| R-STG-3 — repeat-bounded steering | partial | Prose repeat detection and checkpoint identity; no structured finding IDs. |
+| R-STG-4 — reassertion cadence | gap | Reminder emitted on every context call. |
+| R-ERR-1 — configuration errors | partial | Policy errors surface; some definition errors are caught and discarded. |
+| R-FMT-1 — portable definitions | partial | Definitions accept host-specific `parts` and stage `driven`. |
+| R-FMT-2 — portable records | partial | Record shapes, snapshot storage, and prose reports have conformance gaps. |
+| R-FMT-3 — shared state mutex | gap | PID-file mutex does not interoperate with Companion `flock`; takeover unsupported. |
+| R-FMT-4 — extension fields | partial | `readInstance` rejects unknown fields instead of ignoring and preserving them. |
+| R-FMT-5 — adapter boundary | partial | Adapter paths documented; host values remain in definitions; settings/record gaps exist. |
+| R-GAT-2 — gate evaluates rules | partial | Deterministic gate evaluates rules; review verdicts still come from prose. |
+| R-GAT-7 — user-only approval surface | partial | User-command source enforced; C14 absent and operational guards do not authenticate callers. |
+| R-GAT-9 — failed enforcing check denies | partial | C6 permission-check failures deny with `permission_check_failed`; ordinary enforce-mode config-resolution failure remains the C6 rule 5 residual under COMMANDS/R-ACT-6. |
+| R-GAT-10 — records before grant | partial | Advance path is not transactional and grant recording precedes stage/ledger writes. |
 
 ## Verification and status rules
 

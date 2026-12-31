@@ -1,8 +1,9 @@
 # Requirements alignment and packaging review — implementation handoff
 
-Status: proposed implementation sequence. This is review evidence and a handoff,
-not an accepted build plan or gate contract. The user has not yet approved the
-sequence as settled project posture.
+Status: accepted implementation sequence (project posture). This record remains
+review evidence and the handoff that established the sequence; the active
+alignment plan and first increment contract live under
+[`docs/70-project/`](../../70-project/20-requirements-alignment-plan.md).
 
 Reviewed at `5691cc0` on 2026-12-29. The working tree was clean before this
 record was written.
