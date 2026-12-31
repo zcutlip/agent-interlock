@@ -115,6 +115,7 @@ export default Plugin.define({
   setup(context) {
     const rpc = context.client.rpc(WorkflowSupervisorRpc)
     const own = directoryOf(context.location ?? context.data.location.default())
+    const request = own === undefined ? {} : { location: { directory: own } }
     const base = context.theme.text.base
 
     const [badges, updateBadges] = context.storage.memory("local.workflow-supervisor.badges", {
@@ -145,7 +146,7 @@ export default Plugin.define({
       if (sessionID === "" || badgeInflight.has(sessionID)) return
       badgeInflight.add(sessionID)
       try {
-        const badge = (await rpc.supervisionBadge({ sessionID })) as BadgeState
+        const badge = (await rpc.supervisionBadge({ sessionID }, request)) as BadgeState
         debug(`badge ${sessionID}: active=${badge?.active} mode=${badge?.mode}`)
         updateBadges((draft) => {
           draft[sessionID] = badge
@@ -161,7 +162,7 @@ export default Plugin.define({
       if (sessionID === "" || detailInflight.has(sessionID)) return
       detailInflight.add(sessionID)
       try {
-        const state = (await rpc.supervisionState({ sessionID })) as SupervisionDetail
+        const state = (await rpc.supervisionState({ sessionID }, request)) as SupervisionDetail
         debug(`state ${sessionID}: active=${state?.active} checkpoints=${state?.checkpoints?.length ?? 0}`)
         updateDetails((draft) => {
           draft[sessionID] = { at: Date.now(), state }
@@ -324,7 +325,7 @@ export default Plugin.define({
             // server disarms any armed reassertion ride on the flip.
             const next = badges[sessionID]?.episodeMode === "collab" ? "delegate" : "collab"
             void rpc
-              .supervisionEpisode({ sessionID, mode: next })
+              .supervisionEpisode({ sessionID, mode: next }, request)
               .then((result: any) => {
                 debug(`episode ${sessionID}: ${result?.mode ?? next}`)
                 void refreshBadge(sessionID)
@@ -345,7 +346,7 @@ export default Plugin.define({
             // declared in policy. In-memory; the footer shows ·muted.
             const muted = badges[sessionID]?.muted !== true
             void rpc
-              .supervisionMute({ sessionID, muted })
+              .supervisionMute({ sessionID, muted }, request)
               .then((result: any) => {
                 debug(`mute ${sessionID}: ${result?.muted ?? muted}`)
                 void refreshBadge(sessionID)
@@ -371,7 +372,7 @@ export default Plugin.define({
             const question =
               typeof input === "string" && input.trim() !== "" ? input.trim() : undefined
             void rpc
-              .supervisionCheckpoint({ sessionID, ...(question === undefined ? {} : { question }) })
+              .supervisionCheckpoint({ sessionID, ...(question === undefined ? {} : { question }) }, request)
               .then((result: any) => debug(`checkpoint requested ${sessionID}: accepted=${result?.accepted}`))
               .catch((error) => debug(`checkpoint request ${sessionID} failed: ${String(error)}`))
           },
@@ -390,7 +391,7 @@ export default Plugin.define({
             // baseline, begins cycle 1. Refused while an instance is
             // active; the builder can never mint one.
             void rpc
-              .workflowStart({ sessionID })
+              .workflowStart({ sessionID }, request)
               .then((result: any) => {
                 debug(`start ${sessionID}: started=${result?.started} ${result?.reason ?? ""}`)
                 if (result?.started === false && result?.reason) {
@@ -421,7 +422,7 @@ export default Plugin.define({
             // source: USER_GRANT_SOURCE; the builder can never forge it.
             const to = typeof input === "string" && input.trim() !== "" ? input.trim() : undefined
             void rpc
-              .workflowTransition({ sessionID, ...(to === undefined ? {} : { to }) })
+              .workflowTransition({ sessionID, ...(to === undefined ? {} : { to }) }, request)
               .then((result: any) => {
                 debug(`transition ${sessionID}: advanced=${result?.advanced} ${result?.reason ?? ""}`)
                 if (result?.advanced === false && result?.reason) {
