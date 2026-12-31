@@ -5,6 +5,13 @@ import { IncidentLog } from "./incidents.ts"
 import { FileLedger } from "./ledger.ts"
 import { WorkflowObserver, checkpointInputSchema } from "./observer.ts"
 import { resolveWorkflowPolicy, titleMuted } from "./policy.ts"
+import { classifyShellCommand } from "./classify.ts"
+import {
+  classifyProtectedPath,
+  PROTECTED_FAILURE_MESSAGE,
+  PROTECTED_MESSAGES,
+  resolveProtectedRoots,
+} from "./protected-paths.ts"
 import { runReviewer } from "./reviewer.ts"
 import { escalationEvent, SteeringCoordinator, wakeMessage } from "./steering.ts"
 import {
@@ -837,83 +844,170 @@ export default Plugin.define({
       }
     })
 
-    // Increment 10 — the §11 write fence, on the host's documented
-    // permission surface (ctx.permission.hook("evaluate")). Runs
-    // after static rules: a configured deny is final and never
-    // reaches us, so the fence layers playbook decisions on top of
-    // the config fence, never instead of it. An edit/write action
-    // consults the active lock and the stage's writable roles and
-    // denies what the gate would deny, naming the blocker. Silent
-    // when no playbook or instance is active: contract-only
-    // projects feel nothing.
+    // C6 — policy, workflow-definition, and runtime-state write denial.
+    // The protected-path check runs before policy/playbook/instance
+    // resolution and fails closed for edit/write actions and hook errors.
+    // Shell actions keep the existing CLI guard and additionally deny
+    // literal redirect/tee targets that resolve into protected paths;
+    // arbitrary scripted shell writes remain the documented cooperative
+    // limitation. Lock and enforce-scope decisions stay layered on top for
+    // non-protected paths.
     const permissionHook = await (ctx as any).permission.hook("evaluate", async (event: any) => {
+      let sessionID = ""
+      try {
+        sessionID = typeof event?.sessionID === "string" ? event.sessionID : ""
+      } catch {
+        sessionID = ""
+      }
+      const defaultDirectory = ctx.location.directory
+      const denyProtected = (
+        directory: string,
+        category: "policy" | "definition" | "state",
+        relativePath: string,
+      ): void => {
+        event.effect = "deny"
+        event.message = PROTECTED_MESSAGES[category]
+        if (sessionID !== "") {
+          void new IncidentLog(directory)
+            .record({ kind: "protected_path_denied", sessionID, detail: `${relativePath}: ${category}` })
+            .catch(() => {})
+        }
+      }
+      const denyFailure = (directory: string, detail: string): void => {
+        event.effect = "deny"
+        event.message = PROTECTED_FAILURE_MESSAGE
+        if (sessionID !== "") {
+          void new IncidentLog(directory)
+            .record({ kind: "permission_check_failed", sessionID, detail })
+            .catch(() => {})
+        }
+      }
       try {
         const action = typeof event?.action === "string" ? event.action : ""
-        const sessionID = typeof event?.sessionID === "string" ? event.sessionID : ""
-        const rawPath = Array.isArray(event?.resources) && typeof event.resources[0] === "string" ? event.resources[0] : undefined
-        if ((action === "edit" || action === "write" || action === "shell") && rawPath !== undefined && sessionID !== "") {
-          let directory = ctx.location.directory
+        if (action !== "edit" && action !== "write" && action !== "shell") return
+        const rawResources: unknown = event?.resources
+        const resources = Array.isArray(rawResources)
+          ? rawResources.filter((resource: unknown): resource is string => typeof resource === "string")
+          : []
+        if (resources.length === 0) return
+
+        if (action === "shell") {
+          const rawCommand = resources[0] as string
+          let directory = defaultDirectory
           try {
             const session = await ctx.session.get({ sessionID })
             directory = session.location?.directory ?? directory
           } catch {
+            // Preserve existing shell behavior: a lookup failure is silent.
             return
           }
-          const policy = await resolveForSession(sessionID).catch(() => null)
-          if (policy === null) return
-          const playbook = await resolvePlaybook(directory, policy).catch(() => null)
-          if (playbook === null) return
-          // 2026-12-11 — CLI guard: the opencode binary is the first
-          // step of every API end-run (spawn your own private pair and
-          // call authority there). A builder never needs it; deny with
-          // a message that states the boundary. This runs before the
-          // instance check on purpose: an agent could otherwise mint an
-          // instance through a self-spawned server in a project that has
-          // not started one yet. Lexical, so quoting and scripts remain
-          // residuals (cli-guard.ts).
-          if (action === "shell") {
-            const { invokesOpenCodeCli } = await import("./cli-guard.ts")
-            if (invokesOpenCodeCli(rawPath)) {
-              event.effect = "deny"
-              event.message =
-                "Interlock: the opencode CLI is reserved to the user; an agent may not start or call a server"
-              void new IncidentLog(directory)
-                .record({ kind: "cli_fence_denied", sessionID, detail: rawPath.slice(0, 300) })
-                .catch(() => {})
+          const shellClassification = classifyShellCommand({ command: rawCommand })
+          if (shellClassification.paths.length > 0) {
+            const roots = await resolveProtectedRoots(directory)
+            for (const target of shellClassification.paths) {
+              const result = await classifyProtectedPath({ roots, baseDirectory: directory, resource: target })
+              if (result.status === "protected") {
+                denyProtected(directory, result.category, result.relativePath)
+                return
+              }
+              if (result.status === "failure") {
+                denyFailure(directory, result.reason)
+                return
+              }
             }
+          }
+          let policy: any = null
+          try {
+            policy = await resolveForSession(sessionID)
+          } catch {
             return
           }
-          const current = await resolveTurnInstance({ worktree: directory }).catch(() => null)
-          if (current === null) return
-          const { permissionResourcePath, resolveLogPath } = await import("./writes.ts")
-          const candidate = permissionResourcePath(directory, rawPath)
-          if (candidate === undefined) return
-          const relative = await resolveLogPath(directory, candidate).catch(() => null)
-          if (relative === null) {
-            // Outside the worktree: the static fence owns this case.
+          if (policy === null) return
+          let playbook: any = null
+          try {
+            playbook = await resolvePlaybook(directory, policy)
+          } catch {
             return
           }
-          const verdict = await isPathWritable({
-            worktree: directory,
-            instanceId: current.instanceId,
-            // Raw path bindings (isPathLocked/pathRoles read the raw
-            // shape) plus the resolved effectiveMode for the A29 mode
-            // gate — one object carrying both.
-            policy: { ...(policy.policy ?? policy), effectiveMode: policy.effectiveMode },
-            definition: playbook.definition,
-            path: relative,
-          })
-          if (!verdict.writable) {
+          if (playbook === null) return
+          const { invokesOpenCodeCli } = await import("./cli-guard.ts")
+          if (invokesOpenCodeCli(rawCommand)) {
             event.effect = "deny"
-            event.message = `Interlock: ${verdict.reason}`
+            event.message =
+              "Interlock: the opencode CLI is reserved to the user; an agent may not start or call a server"
             void new IncidentLog(directory)
-              .record({ kind: "write_fence_denied", sessionID, detail: `${relative}: ${verdict.reason}` })
+              .record({ kind: "cli_fence_denied", sessionID, detail: rawCommand.slice(0, 300) })
               .catch(() => {})
           }
+          return
         }
-      } catch {
-        // The fence never breaks the permission flow: on doubt, the
-        // static config and the gate decide, not this hook.
+
+        // edit / write
+        let directory = defaultDirectory
+        try {
+          const session = await ctx.session.get({ sessionID })
+          directory = session.location?.directory ?? directory
+        } catch (error: any) {
+          denyFailure(defaultDirectory, `session lookup failed: ${String(error?.message ?? error)}`)
+          return
+        }
+        const roots = await resolveProtectedRoots(directory)
+        for (const resource of resources) {
+          const result = await classifyProtectedPath({ roots, baseDirectory: directory, resource })
+          if (result.status === "protected") {
+            denyProtected(directory, result.category, result.relativePath)
+            return
+          }
+          if (result.status === "failure") {
+            denyFailure(directory, result.reason)
+            return
+          }
+        }
+        const rawPath = resources[0] as string
+        let policy: any = null
+        try {
+          policy = await resolveForSession(sessionID)
+        } catch {
+          return
+        }
+        if (policy === null) return
+        let playbook: any = null
+        try {
+          playbook = await resolvePlaybook(directory, policy)
+        } catch {
+          return
+        }
+        if (playbook === null) return
+        const current = await resolveTurnInstance({ worktree: directory }).catch(() => null)
+        if (current === null) return
+        const { permissionResourcePath, resolveLogPath } = await import("./writes.ts")
+        const candidate = permissionResourcePath(directory, rawPath)
+        if (candidate === undefined) return
+        const relative = await resolveLogPath(directory, candidate).catch(() => null)
+        if (relative === null) {
+          // Outside the worktree: the static fence owns this case.
+          return
+        }
+        const verdict = await isPathWritable({
+          worktree: directory,
+          instanceId: current.instanceId,
+          // Raw path bindings (isPathLocked/pathRoles read the raw
+          // shape) plus the resolved effectiveMode for the A29 mode
+          // gate — one object carrying both.
+          policy: { ...(policy.policy ?? policy), effectiveMode: policy.effectiveMode },
+          definition: playbook.definition,
+          path: relative,
+        })
+        if (!verdict.writable) {
+          event.effect = "deny"
+          event.message = `Interlock: ${verdict.reason}`
+          void new IncidentLog(directory)
+            .record({ kind: "write_fence_denied", sessionID, detail: `${relative}: ${verdict.reason}` })
+            .catch(() => {})
+        }
+      } catch (error: any) {
+        // C6 / R-GAT-9 — an unreadable action or hook exception fails closed.
+        denyFailure(defaultDirectory, `permission check failed: ${String(error?.message ?? error)}`)
       }
     })
 

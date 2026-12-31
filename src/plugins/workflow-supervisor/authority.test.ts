@@ -456,7 +456,7 @@ describe("permission hook through production wiring", () => {
     expect(event.message).toBeUndefined()
   })
 
-  test("a hook error is swallowed and leaves the event untouched (catch-all branch)", async () => {
+  test("a hook error fails closed: the event is denied with the failure message and incident (catch-all branch)", async () => {
     const worktree = await makeProject()
     const host = await startHost(worktree)
     const event: any = { sessionID: "ses_throw", resources: ["x"] }
@@ -466,8 +466,14 @@ describe("permission hook through production wiring", () => {
       },
     })
     await expect(host.hooks.permission?.(event)).resolves.toBeUndefined()
-    expect(event.effect).toBeUndefined()
-    expect(event.message).toBeUndefined()
+    expect(event.effect).toBe("deny")
+    expect(event.message).toBe("Interlock: protected-path check failed; action denied")
+    const recorded = await waitFor(async () =>
+      (await readIncidents(worktree)).some(
+        (entry) => entry.kind === "permission_check_failed" && entry.sessionID === "ses_throw",
+      ),
+    )
+    expect(recorded).toBe(true)
   })
 
   test("documented residual: quoted CLI invocation is not denied (lexical fence) and leaves no workflow state", async () => {
