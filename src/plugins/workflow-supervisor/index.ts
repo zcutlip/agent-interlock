@@ -560,10 +560,71 @@ export default Plugin.define({
       })
     }
 
-    const emitBadge = (sessionID: string): void => {
-      void resolveForSession(sessionID)
-        .then(async (policy: any) => rpc.events.emit("stateUpdated", await badgeForSession(sessionID, policy)))
+    const errorMessage = (error: unknown): string => String((error as any)?.message ?? error)
+    const recordIncidentBestEffort = (
+      directory: string,
+      kind: string,
+      sessionID: string,
+      detail: string,
+    ): void => {
+      void new IncidentLog(directory)
+        .record({ kind, sessionID, detail })
         .catch(() => {})
+    }
+    const resolveHookDirectory = async (sessionID: string): Promise<string> => {
+      if (sessionID === "") return ctx.location.directory
+      try {
+        const session = await ctx.session.get({ sessionID })
+        return session?.location?.directory ?? ctx.location.directory
+      } catch {
+        return ctx.location.directory
+      }
+    }
+    const runBackgroundTask = (
+      task: string,
+      sessionID: string,
+      directory: string,
+      work: () => Promise<unknown> | unknown,
+    ): void => {
+      let pending: Promise<unknown>
+      try {
+        pending = Promise.resolve(work())
+      } catch (error) {
+        recordIncidentBestEffort(directory, "background_task_failed", sessionID, `${task}: ${errorMessage(error)}`)
+        return
+      }
+      void pending.catch((error) => {
+        recordIncidentBestEffort(directory, "background_task_failed", sessionID, `${task}: ${errorMessage(error)}`)
+      })
+    }
+    const recordEventFailure = async (event: any, error: unknown): Promise<void> => {
+      let sessionID = ""
+      try {
+        sessionID = typeof (event as any)?.data?.sessionID === "string" ? (event as any).data.sessionID : ""
+      } catch {
+        sessionID = ""
+      }
+      let eventType = "unknown"
+      try {
+        if (typeof (event as any)?.type === "string") eventType = (event as any).type
+      } catch {
+        eventType = "unknown"
+      }
+      let directory = ctx.location.directory
+      try {
+        const candidate = (event as any)?.location?.directory
+        if (typeof candidate === "string") directory = candidate
+      } catch {
+        // Fall back to the server location when the event location is unreadable.
+      }
+      recordIncidentBestEffort(directory, "event_handler_failed", sessionID, `${eventType}: ${errorMessage(error)}`)
+    }
+
+    const emitBadge = (sessionID: string): void => {
+      runBackgroundTask("emitBadge", sessionID, ctx.location.directory, async () => {
+        const policy = await resolveForSession(sessionID)
+        await rpc.events.emit("stateUpdated", await badgeForSession(sessionID, policy))
+      })
     }
 
     const resolveForSession = async (sessionID: string) => {
@@ -814,33 +875,55 @@ export default Plugin.define({
       })
     }
 
-    const contextHook = await ctx.session.hook("context", (event: any) => {
-      const sessionID = event?.sessionID
-      if (typeof sessionID !== "string") return
-      const lines: string[] = []
-      if (supervisedSessions.has(sessionID)) {
-        lines.push(
-          "Interlock: every finished turn in this project is independently reviewed. Findings are delivered as soon as each review completes; an idle session is woken to act on them. Present stage-complete only after the reviewer returns clean, or name the findings that remain and why they stand.",
-        )
+    const contextHook = await ctx.session.hook("context", async (event: any) => {
+      try {
+        const sessionID = event?.sessionID
+        if (typeof sessionID !== "string") return
+        const lines: string[] = []
+        if (supervisedSessions.has(sessionID)) {
+          lines.push(
+            "Interlock: every finished turn in this project is independently reviewed. Findings are delivered as soon as each review completes; an idle session is woken to act on them. Present stage-complete only after the reviewer returns clean, or name the findings that remain and why they stand.",
+          )
+        }
+        const reassertion = steering.context(sessionID)
+        if (reassertion !== undefined) lines.push(reassertion)
+        if (lines.length === 0) return
+        event.system.push({ type: "text", text: lines.join("\n") })
+      } catch (error) {
+        let sessionID = ""
+        try {
+          sessionID = typeof event?.sessionID === "string" ? event.sessionID : ""
+        } catch {
+          sessionID = ""
+        }
+        const directory = await resolveHookDirectory(sessionID)
+        recordIncidentBestEffort(directory, "hook_failed", sessionID, `context: ${errorMessage(error)}`)
       }
-      const reassertion = steering.context(sessionID)
-      if (reassertion !== undefined) lines.push(reassertion)
-      if (lines.length === 0) return
-      event.system.push({ type: "text", text: lines.join("\n") })
     })
 
     // A4 — one-ride demotion. Prompt admission is the signal; synthetic
     // steering messages never run this hook, so the ride is consumed only by
     // the user's genuine next prompt (documented server-plugin hook,
     // Hooks → Sessions → Prompt admission).
-    const promptHook = await ctx.session.hook("prompt", (event: any) => {
-      const sessionID = event?.sessionID
-      if (typeof sessionID !== "string") return
-      steering.promptAdmitted(sessionID)
-      // A11-batch — the user's prompt consumes queued findings; the badge
-      // drops the waiting marker.
-      if (waitingFindings.delete(sessionID)) {
-        emitBadge(sessionID)
+    const promptHook = await ctx.session.hook("prompt", async (event: any) => {
+      try {
+        const sessionID = event?.sessionID
+        if (typeof sessionID !== "string") return
+        steering.promptAdmitted(sessionID)
+        // A11-batch — the user's prompt consumes queued findings; the badge
+        // drops the waiting marker.
+        if (waitingFindings.delete(sessionID)) {
+          emitBadge(sessionID)
+        }
+      } catch (error) {
+        let sessionID = ""
+        try {
+          sessionID = typeof event?.sessionID === "string" ? event.sessionID : ""
+        } catch {
+          sessionID = ""
+        }
+        const directory = await resolveHookDirectory(sessionID)
+        recordIncidentBestEffort(directory, "hook_failed", sessionID, `prompt: ${errorMessage(error)}`)
       }
     })
 
@@ -1283,29 +1366,46 @@ export default Plugin.define({
       // A re-arm preserves the original deadline: an expired one stays
       // expired (a second reload still forces), never resets to now.
       const deadlineAt = originalDeadlineAt ?? Date.now() + delayMs
-      void persistDefer({ worktree: directory, sessionID, directory, deadlineAt, armedAt }).catch(() => {})
+      runBackgroundTask("persistDefer", sessionID, directory, () =>
+        persistDefer({ worktree: directory, sessionID, directory, deadlineAt, armedAt }),
+      )
       const timer = setTimeout(() => {
-        const pending = pendingRuns.get(sessionID)
-        if (pending === undefined) return
-        const state = settle.deferState(sessionID)
-        if (state.blockedOn.length > 0) {
-          pending.paused = true
-          void new IncidentLog(pending.directory)
-            .record({ kind: "defer_paused_user_wait", sessionID, detail: state.blockedOn.join(" | ") })
-            .catch(() => {})
-          return
-        }
-        pendingRuns.delete(sessionID)
-        settle.clear(sessionID)
-        void clearDefer({ worktree: pending.directory, sessionID }).catch(() => {})
-        void new IncidentLog(pending.directory)
-          .record({
-            kind: "defer_deadline_forced",
+        try {
+          const pending = pendingRuns.get(sessionID)
+          if (pending === undefined) return
+          const state = settle.deferState(sessionID)
+          if (state.blockedOn.length > 0) {
+            pending.paused = true
+            recordIncidentBestEffort(
+              pending.directory,
+              "defer_paused_user_wait",
+              sessionID,
+              state.blockedOn.join(" | "),
+            )
+            return
+          }
+          pendingRuns.delete(sessionID)
+          settle.clear(sessionID)
+          runBackgroundTask("clearDefer", sessionID, pending.directory, () =>
+            clearDefer({ worktree: pending.directory, sessionID }),
+          )
+          recordIncidentBestEffort(
+            pending.directory,
+            "defer_deadline_forced",
             sessionID,
-            detail: `inFlight=${state.inFlight}`,
-          })
-          .catch(() => {})
-        void runExecutionCheckpoint(sessionID, pending.directory, deferRecord(state, Date.now() - armedAt))
+            `inFlight=${state.inFlight}`,
+          )
+          runBackgroundTask("runExecutionCheckpoint", sessionID, pending.directory, () =>
+            runExecutionCheckpoint(sessionID, pending.directory, deferRecord(state, Date.now() - armedAt)),
+          )
+        } catch (error) {
+          recordIncidentBestEffort(
+            directory,
+            "background_task_failed",
+            sessionID,
+            `armDeferTimer: ${errorMessage(error)}`,
+          )
+        }
       }, delayMs)
       pendingRuns.set(sessionID, { directory, timer, paused: false })
     }
@@ -1365,13 +1465,20 @@ export default Plugin.define({
                 detail: `${pending.checkpointID} held-release`,
               })
             })
-            .catch(() => {})
+            .catch((error) => {
+              recordIncidentBestEffort(
+                pending.directory,
+                "background_task_failed",
+                heldID,
+                `releaseHeldWakes: ${errorMessage(error)}`,
+              )
+            })
           waitingFindings.delete(heldID)
         }
       }
     }
     const heldWakeTimer = setInterval(() => {
-      void releaseHeldWakes()
+      runBackgroundTask("releaseHeldWakes", "", ctx.location.directory, () => releaseHeldWakes())
     }, 60_000)
 
     // A16 follow-up — reload tolerance. Delivery coordination is
@@ -1409,13 +1516,14 @@ export default Plugin.define({
         types: observedEventTypes,
         signal: controller.signal,
       })) {
+        try {
         const sessionID = (event as any).data?.sessionID
         if (typeof sessionID !== "string") continue
         const directory = (event as any).location?.directory ?? ctx.location.directory
         if (!rearmedDirs.has(directory)) {
           rearmedDirs.add(directory)
-          void rearmDeliveries(directory)
-          void rearmDefers(directory)
+          runBackgroundTask("rearmDeliveries", sessionID, directory, () => rearmDeliveries(directory))
+          runBackgroundTask("rearmDefers", sessionID, directory, () => rearmDefers(directory))
         }
         const observer = observerFor(directory)
         const type = (event as any).type as string
@@ -1425,12 +1533,10 @@ export default Plugin.define({
         if (type === "session.execution.started") {
           activeSessions.add(sessionID)
           sessionDirs.set(sessionID, directory)
-          void ctx.session
-            .get({ sessionID })
-            .then((session: any) => {
-              if (typeof session?.parentID === "string") settle.trackChild(session.parentID, sessionID)
-            })
-            .catch(() => {})
+          runBackgroundTask("trackChild", sessionID, directory, async () => {
+            const session = await ctx.session.get({ sessionID })
+            if (typeof session?.parentID === "string") settle.trackChild(session.parentID, sessionID)
+          })
         } else if (type === "permission.v2.asked") {
           // A16.1 — the host does not deliver this event to server-plugin
           // subscriptions (verified 2026-11-23, filament: a minute-long
@@ -1481,8 +1587,12 @@ export default Plugin.define({
             if (pending !== undefined) {
               pendingRuns.delete(settledParent)
               clearTimeout(pending.timer)
-              void clearDefer({ worktree: pending.directory, sessionID: settledParent }).catch(() => {})
-              void runExecutionCheckpoint(settledParent, pending.directory)
+              runBackgroundTask("clearDefer", settledParent, pending.directory, () =>
+                clearDefer({ worktree: pending.directory, sessionID: settledParent }),
+              )
+              runBackgroundTask("runExecutionCheckpoint", settledParent, pending.directory, () =>
+                runExecutionCheckpoint(settledParent, pending.directory),
+              )
             }
           }
           // A16 — a quiet folder releases held wakes: the findings reach
@@ -1493,7 +1603,8 @@ export default Plugin.define({
         }
 
         if (type === "session.execution.succeeded") {
-          void observer.recordEvent(event).then(async (owned) => {
+          runBackgroundTask("observer.recordEvent", sessionID, directory, async () => {
+            const owned = await observer.recordEvent(event)
             if (!owned) return
             // A9 — defer while the observed session has helpers in flight;
             // the deferred capture then sees their posted results in the
@@ -1504,7 +1615,9 @@ export default Plugin.define({
               return
             }
             settle.clear(sessionID)
-            void runExecutionCheckpoint(sessionID, directory)
+            runBackgroundTask("runExecutionCheckpoint", sessionID, directory, () =>
+              runExecutionCheckpoint(sessionID, directory),
+            )
           })
         } else {
           await observer.recordEvent(event)
@@ -1574,6 +1687,9 @@ export default Plugin.define({
               }
             }
           }
+        }
+        } catch (error) {
+          await recordEventFailure(event, error)
         }
       }
     })().catch((error) => {
