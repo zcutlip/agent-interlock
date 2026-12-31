@@ -59,6 +59,8 @@ files now live in this folder.
 | [Packaging Doctor implementation gate](packaging-doctor-implementation-gate.md) | Implementation gate verdict and resolution for the Doctor command. |
 | [C6 RED gate](c6-red-gate.md) | Four-round RED gate verdicts, lock record, and amendment A1 for C6. |
 | [C6 implementation gate](c6-implementation-gate.md) | Two-round implementation gate verdict and C6 delivery record. |
+| [OBS-ISO RED gate](obs-iso-red-gate.md) | Three-round RED gate verdicts and lock record for OBS-ISO. |
+| [OBS-ISO implementation gate](obs-iso-implementation-gate.md) | Implementation gate verdict and OBS-ISO delivery record. |
 
 ## Superseded suites
 

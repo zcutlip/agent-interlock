@@ -334,8 +334,8 @@ implementation's conformance status:
 
 ## Requirement status notes
 
-The complete 68-ID conformance inventory — 23 implemented, 30 partial, 15 gap
-after the C6 repair, each with direct evidence and an owning increment — is maintained in the
+The complete 68-ID conformance inventory — 24 implemented, 30 partial, 14 gap
+after the C6 and OBS-ISO repairs, each with direct evidence and an owning increment — is maintained in the
 [requirements alignment plan](../../70-project/20-requirements-alignment-plan.md).
 The requirements document stays harness-agnostic; the notes below are the
 OpenCode shortfall summary and are not a second inventory.
@@ -354,7 +354,7 @@ OpenCode shortfall summary and are not a second inventory.
 | R-OBS-3 — checkpoint identity and attempts | gap | Raw question is hashed into evidence identity; no attempts or `earlier` pointers. |
 | R-OBS-5 — evidence size limits | partial | Only truncated working diff is blocked; prompt/assistant limits are absent. |
 | R-OBS-7 — stale reviews | gap | No post-review tree comparison or `stale` mark. |
-| R-OBS-8 — event exception isolation | gap | One outer subscription catch; a throwing event body ends observation. |
+| R-OBS-8 — event exception isolation | implemented | Per-event catch records `event_handler_failed`; context/prompt hooks record `hook_failed`; fire-and-forget tasks record `background_task_failed`; locked `obs-iso.test.ts` and `obs-iso-implementation-gate.md` SUPPORTS_TRANSITION. |
 | R-OBS-9 — write-event window | gap | Turn window is in-memory from execution-start events; no `windowEnd`. |
 | R-EVI-1 — minimum evidence | partial | Most fields captured; no captured-at provenance timestamp. |
 | R-EVI-2 — completeness flags | gap | Required prompt/assistant completeness flags are missing. |

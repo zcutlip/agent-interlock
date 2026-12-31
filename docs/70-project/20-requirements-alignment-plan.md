@@ -69,7 +69,7 @@ run.
 | R-OBS-5 | Partial | `evidence.ts:158-161,211-214` blocks only a truncated working diff; prompt/assistant text have no explicit 2 MiB/512 KiB cut or recorded truncation flag. | EVIDENCE |
 | R-OBS-6 | Implemented | `observer.ts:40-53,176-184` canonicalizes and compares locations; `index.ts:582-668` keeps one observer per directory. | — |
 | R-OBS-7 | Gap | `observer.ts:247-306` completes the review without a post-review tree comparison or `stale` mark (`docs/60-harnesses/opencode/10-implementation.md:349`). | IDENTITY |
-| R-OBS-8 | Gap | `index.ts:1314-1495` has one outer event-loop `catch`; one throwing event body ends observation instead of isolating the event. | OBS-ISO |
+| R-OBS-8 | Implemented | `index.ts:1514-1705` wraps each event body with `event_handler_failed`, context/prompt hook catches record `hook_failed`, `runBackgroundTask` (`:583-599`) records `background_task_failed` for event-path fire-and-forget tasks; locked `obs-iso.test.ts` 9 tests; `docs/80-records/obs-iso-implementation-gate.md` SUPPORTS_TRANSITION. | — |
 | R-OBS-9 | Gap | `observer.ts:325-334` buffers events in memory; `evidence.ts:49-69` derives the turn window from `session.execution.started`; no `windowEnd` ledger field. | EVIDENCE |
 
 ### Evidence (R-EVI)
@@ -163,12 +163,13 @@ run.
 
 ## Coverage and gaps
 
-- **Implemented:** 23 requirements (C6 closes R-ACT-2; evidence is listed above).
+- **Implemented:** 24 requirements (C6 closes R-ACT-2; OBS-ISO closes R-OBS-8;
+  evidence is listed above).
 - **Partial:** 30 requirements; each is assigned to one owning increment
   (R-GAT-9 moved from gap to partial with its ordinary-enforce residual under
   COMMANDS/R-ACT-6).
-- **Gap:** 15 requirements; the first runtime repair (C6) is complete, followed
-  by observer isolation and checkpoint persistence.
+- **Gap:** 14 requirements; C6 and OBS-ISO are complete, followed by checkpoint
+  persistence.
 - The 53 requirements outside the previous OpenCode status table are no longer
   unclassified; every R-* ID above has a status, evidence, and owning
   increment.
