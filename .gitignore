@@ -306,6 +306,9 @@ bun.lock
 docs/claude-port-old
 docs/assets
 
+# ignore screenshots and other working data
+/scratch
+
 # Brand asset generation artifacts
 
 /assets/src/.fonts/

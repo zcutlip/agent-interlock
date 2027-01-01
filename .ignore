@@ -1,3 +1,4 @@
 # ensure claude-port docs and brand assets are discoverable
 !/docs/claude-port
 !/assets
+!/scratch
