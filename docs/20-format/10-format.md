@@ -37,7 +37,9 @@ Where this document and the Companion text disagree, this document wins:
    override (item 5); deterministic failures are decided by parking below
    `enforce` or denial in `enforce`, never by an override. The Companion allows
    an approval to advance a transition after deterministic rules failed; this
-   project narrows that.
+   project narrows that. The review interaction model draft proposes removing
+   the below-enforce parking grant; until that is accepted, this item describes
+   current behavior and its tension with R-GAT-7 remains explicit.
 5. **Overrides.** A user approval may override a transition denied for
    reviewer failure alone, recorded as an override with the failing rule IDs.
    This is the only override path; it never clears a lock or a deterministic

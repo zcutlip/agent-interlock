@@ -11,22 +11,18 @@ normal increment/gate ritual.
 
 ## Mapping
 
-### 1. A throw at an event entry point kills the observer — gap
+### 1. A throw at an event entry point kills the observer — implemented
 
-The Claude port wraps every hook entry point at its outer edge, records an
-incident, and keeps later events alive. The OpenCode plugin's event loop in
-`src/plugins/workflow-supervisor/index.ts` has a single `.catch` around the
-whole subscription (`:1485-1495`): a throw inside one event body exits the
-loop and marks the directory degraded. This is the exact class of failure
-that previously happened when a `HeldWakes` field shadowed a method. Per-event
-handling is not individually wrapped.
+The OpenCode plugin now wraps each event body and records
+`event_handler_failed` with the event type and error, wraps fire-and-forget
+tasks with `background_task_failed`, and records `hook_failed` for context and
+prompt hooks. Later events continue; the degraded path remains reserved for the
+subscription itself ending unexpectedly. The locked `obs-iso.test.ts` suite and
+`docs/80-records/obs-iso-implementation-gate.md` record the implementation and
+its SUPPORTS_TRANSITION verdict.
 
-**OpenCode response:** isolate each event dispatch (and its fire-and-forget
-promises) in a `try/catch`, append an incident (`event_handler_failed` with
-event type and message), and continue the `for await` loop. Keep the stream
-failure/degraded path only for the subscription itself ending unexpectedly.
-Treat an unhandled observer failure as a bug in the handler, not as a stream
-outage.
+The earlier unguarded loop failure, including the `HeldWakes` collision, is a
+historical incident rather than the current status.
 
 ### 2. Long-lived plugin memory vs. fresh hook processes — partial
 
@@ -275,13 +271,14 @@ of the external layering; nono-style signing, command policies, rollback and
 audit-integrity remain optional host upgrades only, not adopted as plugin
 requirements.
 
-### 15. Unattended behaviour — not adopted; OpenCode pieces that exist
+### 15. Continuous supervision — goal adopted, not implemented
 
 OpenCode already has `session.synthetic` with queue/steer delivery and
 `resume: true` wakes, folder-quiet held wakes, and escalation events; these
-are the mechanism a later unattended design could use. The formal
-`supervision: attended | unattended` setting and `R-UNA` behaviour are not
-adopted; don't describe the current plugin as unattended-capable.
+are mechanisms the continuation design can use. Autonomous continuation is an
+adopted founding goal, but next-stage/batch continuation is not implemented and
+the formal `supervision: attended | unattended` policy axis is not adopted.
+Don't describe the current plugin as unattended-capable.
 
 ## 16. Workflow-format interchange and extensions
 

@@ -321,7 +321,8 @@ translation of these notes is in the
   type the command. Every approval records hook event, session, permission
   mode, and env evidence. `UserPromptSubmit` is not an approval surface because
   it also fires for scheduled/loop/cross-session text.
-- **Unattended mechanics from that port (captured, not adopted here):**
+- **Unattended mechanics from that port (continuation goal adopted; these
+  specific mechanics are proposed, not implemented):**
   transitions are the primary checkpoint since one turn can cross stages;
   builder wakes use synchronous block-while-incomplete or async-rewake with
   bounded continuations; denials never ask the user (`deny` with actionable
@@ -400,9 +401,11 @@ opening section; the porting notes here are reminders, not the contract.
 - We advance clean transitions automatically on recorded results in every
   mode when no approval rule is declared; that port holds transitions for user
   approval outside `enforce`.
-- Deterministic failure below `enforce` parks for an informed user grant with
-  the failing rule IDs; `enforce` denies, and locks or failed deterministic
-  rules are never overridden from inside the gate.
+- Current behavior: deterministic failure below `enforce` parks for an
+  informed user grant with the failing rule IDs; `enforce` denies. Locks are
+  never overridable, and R-GAT-7 calls reviewer-failure the only override. The
+  review interaction draft proposes removing the below-enforce parking grant;
+  until accepted, this note describes current behavior, not a settled target.
 - Our `workflow` policy field names the workflow definition directly; the old
   `playbook` field is rejected, not aliased.
 - Our authority guards (`server-mode.ts`, `cli-guard.ts`) are implemented

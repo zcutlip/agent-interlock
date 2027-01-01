@@ -359,18 +359,20 @@ bypass.
 
 **Latest activity is not current actionable state.** A newest-review display
 lets a no-op, minor-only, unrelated-session, or failed review displace the
-concern that still needs action. The user then cannot tell whether the builder,
-reviewer, or user acts next. *Direction:* classify reviews, retain the current
-actionable or requested review separately from incidental history, keep gate
-judgments in their own surface, and derive one explicit next-action state with
-actor, reason, and available action.
+concern that still needs action. The footer already separates gate and review;
+the panel is the broader worktree-recency feed. *Direction:* retain open
+findings by identity and owner, separate incidental history from actionable
+state, keep gate judgments in their own surface, and derive one explicit
+next-action state with actor, reason, and available action.
 
-**Turn end is not quiescence.** A helper can still be producing the evidence a
-review needs after the builder's turn ends; reviewing then manufactures timeout
-or missing-evidence noise. *Direction:* automatic reviews wait for helpers,
-tool calls, permission waits, and evidence capture to settle; unknown waits stay
-visible and honest rather than becoming hollow verdicts. Explicit readiness
-requests drive meaningful gate reviews, with turn-end review as backstop only.
+**Turn end is not quiescence.** Helper defer and durable re-arm already cover
+part of this problem, but a general tool/evidence wait can still outlive the
+builder's turn without a usable host signal; reviewing then manufactures timeout
+or missing-evidence noise. *Direction:* automatic reviews wait for every
+required signal to settle, unknown waits stay visible and honest rather than
+becoming hollow verdicts, and explicit readiness requests drive meaningful gate
+reviews. If common waits are unobservable, disable that automatic path rather
+than guess.
 
 - **The grant channel is a convention, not a security boundary, on this
   host.** Measured on OpenCode 2.5.1 (standalone sessions under nono):
