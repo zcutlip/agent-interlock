@@ -1,14 +1,18 @@
 # Review interaction model — independent design audit
 
-Status: draft audit of the uncommitted proposal; discussion input, not a gate
-verdict and not an acceptance decision. Audited date: 2027-01-01.
+Status: updated audit of revision 2 and its uncommitted companion documentation;
+discussion input, not a gate verdict and not an acceptance decision. Audited
+date: 2027-01-01.
 
 Target: [review interaction model](../70-project/50-review-interaction-model.md)
-and its uncommitted companion edits in `docs/10-requirements.md`,
-`docs/70-project/20-requirements-alignment-plan.md`, `docs/70-project/README.md`,
-`docs/90-reference/10-challenges.md`, and `docs/README.md`. Code claims were
-checked against the working tree, not the proposal's assertions. No runtime
-tests or live-host probes were run.
+and its staged companion edits across `docs/20-format/10-format.md`,
+`docs/30-glossary.md`, `docs/50-engine/10-port-guidance.md`,
+`docs/60-harnesses/opencode/10-implementation.md`,
+`docs/60-harnesses/opencode/20-authority-boundary.md`,
+`docs/70-project/20-requirements-alignment-plan.md`, and
+`docs/90-reference/10-challenges.md`. Claims were checked against the working
+tree, not the proposal's assertions. No runtime tests or live-host probes were
+run.
 
 Founding purpose tested:
 
@@ -20,10 +24,238 @@ Founding purpose tested:
 
 ## Verdict
 
-**NOT READY.** The three-lane direction fits the founding purpose, but the
-contract is not yet mechanically implementable or independently gateable. It
-contains an authority-violating gate example, ambiguous review state, unproven
-host assumptions, and dependencies in the wrong order.
+**READY WITH CHANGES.** Revision 2 is a substantive correction of revision 1.
+It removes the authority-violating gate example, separates origin/outcome/scope/
+ownership, makes timeout behavior honest, adds host probes before quiescence
+locking, makes `nextAction` a pure projection, splits visibility from durability,
+and marks its choices as proposals. All six original blockers have substantive
+responses.
+
+This is not acceptance. The current `FINDINGS`, `STATE-VIS`, and `GATE-AUTH`
+contracts should not lock until the major findings below are corrected: the
+actor matrix is not deterministic when several source states match, stable
+finding identity has no allocation/matching protocol, and required
+`IDENTITY`/`EVIDENCE`/`COMMANDS` dependencies remain unordered. `GATE-AUTH`
+also proposes removing a settled below-enforce informed-grant behavior as if it
+were a specification contradiction rather than a separate user decision.
+
+## Revision 2 findings (current working tree)
+
+### Major findings
+
+1. **`nextAction` has no precedence when several matrix rows match.**
+   `docs/70-project/50-review-interaction-model.md:205-227` can simultaneously
+   describe an open finding, a reached stopping point, a gate wait, and
+   collab/mute. The matrix also uses values outside the stated actor/kind schema:
+   `owner / fix` and `grant or retry` (`:215-216`). Multiple legitimate actors
+   can act concurrently, but the contract promises one projection without a
+   conflict rule.
+   *Minimum correction:* define a deterministic selection order, one primary
+   actor/kind, and how secondary actionable states stay visible in `reasons` or
+   an explicit secondary-actions list. One conflict is a genuine user decision:
+   when a stopping point is reached with major findings still open, does the
+   builder fix first or does the user review/commit with findings disclosed?
+
+2. **Mute is mapped to user action.** `docs/70-project/50-review-interaction-model.md:225`
+   puts collab, mute, and user-driven stages under `user / wait`. Mute alone
+   suppresses automatic guidance; it does not summon the user.
+   *Minimum correction:* separate suppression reason from actor. A muted ordinary
+   idle is normally `none / wait`, and suppression must not mask a higher-priority
+   gate or failure state.
+
+3. **Stable finding identity lacks an allocation and matching protocol.**
+   `docs/70-project/50-review-interaction-model.md:168-184` requires same-ID
+   resolution, and `:70-72` relies on identity to stop reworded findings from
+   creating a new loop, but no rule assigns IDs or tells a fresh reviewer about
+   open IDs. Structured IDs alone do not establish cross-review identity.
+   *Minimum correction:* specify supervisor-issued IDs, open findings with IDs in
+   the reviewer envelope, same-ID resolution evidence, and conservative handling
+   of ambiguous matches: leave the old finding open rather than resolve or merge
+   by prose similarity.
+
+4. **The reordered sequence leaves required dependencies unordered.**
+   `STATE-VIS` includes stale-review handling
+   (`docs/70-project/50-review-interaction-model.md:222,284`), but stale marking
+   is owned by unordered `IDENTITY`
+   (`docs/70-project/20-requirements-alignment-plan.md:79`). `TRIGGER` requires
+   a complete evidence window, while turn-window and completeness gaps remain in
+   unordered `EVIDENCE` (`docs/70-project/20-requirements-alignment-plan.md:81,87-90`).
+   Explicit review in off/manual remains `COMMANDS` work (`:74`), and
+   `:290-292` leaves that order open.
+   *Minimum correction:* place `IDENTITY` before full `STATE-VIS`, place the
+   required `EVIDENCE` slice before `TRIGGER`/`CONTAIN`, and either order
+   `COMMANDS` before promising explicit review everywhere or narrow that claim.
+
+5. **`GATE-AUTH` treats a settled split as an ambiguity and proposes removing
+   it without a rationale.** `docs/70-project/50-review-interaction-model.md:90-95`
+   calls below-enforce parking contradictory and proposes removal, but
+   `docs/20-format/10-format.md:33-46` explicitly distinguishes informed parking
+   below `enforce` from an override. A32/A33 settled and live-tested that split:
+   deterministic failure below `enforce` parks with the failing rule IDs,
+   `enforce` denies, and reviewer failure alone is the only override
+   (`docs/80-records/workflow-supervisor-phase-4.md:545-576`). There is no
+   contradiction to reconcile unless the user deliberately changes policy.
+   *Minimum correction:* preserve current semantics unless the user chooses an
+   amendment; add the below-enforce informed-grant case to the actor matrix. If
+   removal is chosen, name it as an A32/A33 amendment with the locked
+   `wiring.test.ts` reopening and fresh gate run, not as a correctness repair.
+
+6. **`GATE-AUTH` duplicates `COMMANDS` requirement ownership.**
+   `docs/70-project/50-review-interaction-model.md:283` assigns deterministic
+   failure, declared approval, and reviewer-override semantics to `GATE-AUTH`,
+   while R-GAT-7 remains owned by `COMMANDS`
+   (`docs/70-project/20-requirements-alignment-plan.md:164`) and
+   `docs/70-project/50-review-interaction-model.md:290-292` says remaining
+   ownership is unchanged.
+   *Minimum correction:* remove `GATE-AUTH` if current semantics remain, or split
+   semantic amendment ownership from C14/user-command authentication ownership
+   explicitly.
+
+7. **Accepted delivery can still strand a finding.** The lifecycle ends at
+   `accepted`/`wake_sent`
+   (`docs/70-project/50-review-interaction-model.md:172-178`), and the matrix
+   then says `builder / fix` (`:217-218`). Host acceptance does not prove the
+   builder started or finished a correction turn; an execution failure,
+   interruption, or vanished wake leaves no named next action. Supervisor retry
+   rows (`:212,221-223`) also have no bound or terminal escalation.
+   *Minimum correction:* add delivery/execution failure and interrupted-wake
+   states with bounded redelivery and terminal escalation; define retry budgets
+   so automatic reviewer/capture retry cannot loop indefinitely.
+
+8. **The outcome model omits `NOT_REQUESTED`.**
+   `docs/70-project/50-review-interaction-model.md:140-149` defines a new outcome
+   set, but R-REP-1 requires `NOT_REQUESTED` for clean no-transition checkpoints
+   (`docs/10-requirements.md:405-407`), and current parsing distinguishes it
+   (`src/plugins/workflow-supervisor/steering.ts:24-28`).
+   *Minimum correction:* retain the raw R-REP verdict and define its projection
+   into the outcome set. `NOT_REQUESTED` must not count as gate evidence or
+   resolve an open finding.
+
+### Minor findings
+
+1. **The approval acceptance row is ambiguous.**
+   `docs/70-project/50-review-interaction-model.md:311` groups declared approval
+   and reviewer-failure override into "User/grant only for the declared eligible
+   case." *Minimum correction:* split them into separate rows and keep
+   deterministic failure as a distinct no-grant row.
+
+2. **C6 wording still hedges an implemented status.**
+   `docs/60-harnesses/opencode/20-authority-boundary.md:152-159` says C6 is "no
+   longer wholly unsatisfied." *Minimum correction:* state that C6
+   protected-path denial is implemented and the remaining R-GAT-9
+   configuration-resolution residual belongs to `COMMANDS`.
+
+### What changed since revision 1
+
+- Authority and quiescence: explicit builder correction for deterministic
+  failure; host probes before `TRIGGER` locking; `quiescence unknown` fallback;
+  no-hollow-review timeout.
+- Review state: orthogonal origin/outcome/scope/ownership; incidental origin no
+  longer suppresses consequential findings; failed reviews change no resolution;
+  supervisor evidence gaps never wake the builder.
+- Read model and sequence: durable finding lifecycle; `nextAction` explicitly a
+  pure projection; small `VIS-SLICE`, then `PERSIST`/`REVIEWER`/`FINDINGS`/
+  `TRIGGER`/`STATE-VIS` instead of full `STATE-VIS` first.
+- Scope and documentation: draft status; typed explicit question; mode-bounded
+  Guide; machinery-gap ownership; transition/turn/continuation ordering;
+  explicit stopping-unit choices; `CONTEXT` separated from `CONTINUE`; corrected
+  current-state claims, containment acceptance, acceptance matrix, OBS-ISO,
+  unattended-goal, and C6 residual wording.
+
+## Decisions that must remain with the user
+
+- Whether the three-lane model becomes the governing contract.
+- Whether no-op turns always receive claims-only review, receive it only under
+  a mechanically detectable claim policy, or receive none.
+- The exact review/commit stopping unit and whether continuation may cross it
+  later; when that boundary is reached with major findings open, whether fixes
+  come first or the user reviews with findings disclosed.
+- Whether quiescence timeout always parks without review, and who may
+  explicitly authorize any incomplete-evidence review.
+- Which ordinary shell operations must be contained and which residuals are
+  accepted.
+- When an actionable or requested review may be superseded, expired, or
+  considered resolved; delivery alone must not settle that decision.
+- Whether to retain the settled below-enforce informed-grant behavior or
+  explicitly amend A32/A33 through a recorded, gated change.
+- Whether to accept the split/reordered sequence, including `VIS-SLICE` as the
+  only visibility work before durable/structured dependencies.
+
+## Claims verified against code/docs
+
+- **Recency problem:** verified. `latestSessionReview` selects the newest
+  completed/failed review for the session
+  (`src/plugins/workflow-supervisor/supervision.ts:184-227`); the panel selects
+  the newest completed report from the last ten worktree checkpoints
+  (`src/plugins/workflow-supervisor/index.ts:147-161`). Unrelated-session
+  displacement applies to the panel, not the session-filtered badge.
+- **Existing settlement/delivery:** verified as partial mechanisms, not
+  blank-slate gaps.
+- **Request/grant separation:** verified. Clean no-approval requests advance
+  through supervisor code; review denial returns without advancement
+  (`src/plugins/workflow-supervisor/wiring.ts:322-401`). Record-before-grant
+  durability remains incomplete
+  (`src/plugins/workflow-supervisor/wiring.ts:507-512`).
+- **Current review protocol:** prose verdict/severity parsing is still in use;
+  reliable finding identity is not already implemented.
+- **Current continuation:** no automatic next-stage/batch builder continuation
+  was found after `stage-advanced`; existing wakes concern findings delivery.
+- **Prevention:** enforce-mode edit/write scope and lock denial exists;
+  general stage-scoped shell containment does not. The proposal appropriately
+  preserves the cooperative-agent rather than security-boundary model.
+- **No current `nextAction`, review-class model, or full quiescence
+  implementation** was found.
+- **OBS-ISO corrected status:** verified. Per-event dispatch and
+  `runBackgroundTask` name failures while preserving the subscription degraded
+  path (`src/plugins/workflow-supervisor/index.ts:583-599,600-621,1513-1520`),
+  matching the implemented status in
+  `docs/70-project/20-requirements-alignment-plan.md:77`.
+- **Below-enforce informed parking:** verified as current code and settled
+  contract (`src/plugins/workflow-supervisor/wiring.ts:239-254`;
+  `docs/20-format/10-format.md:33-46`;
+  `docs/80-records/workflow-supervisor-phase-4.md:545-576`).
+- **R-REP-1 verdict vocabulary:** verified. `NOT_REQUESTED` is required for
+  clean no-transition checkpoints (`docs/10-requirements.md:405-407`) and
+  recognized by current parsing (`src/plugins/workflow-supervisor/steering.ts:24-28`).
+- **Working-tree scope:** only documentation changed in this revision; no
+  runtime source or test file was modified by the implementor.
+
+## Claims not assessed
+
+- No tests or fresh live-host probes were run; prior host observations quoted
+  in code were not independently reproduced.
+- Actual rendered UI behavior and the real-world frequency of displacement,
+  premature review, or user pumping were not measured.
+- The claimed verbal acceptances were not verifiable from the supplied
+  repository state or available history.
+- The complete 68-requirement status counts and historical test totals were not
+  recomputed.
+- Companion internals and downstream-project behavior were outside this audit.
+- Whether common turns can be proven quiescent on this host remains unproven.
+
+## Evidence that would disprove or make this direction unnecessary
+
+- Representative live traces showing no premature reviews, no actionable
+  displacement, and no user-pumped delivery/stage continuation under the
+  current implementation.
+- A completed host probe showing that the required quiescence state is
+  unavailable, with conservative unknown-wait handling producing persistent
+  stalls; that would favor explicit-transition-only review over this trigger
+  design.
+- A before/after run showing unchanged or increased user interventions,
+  duplicate gate/turn reviews, correction wakes, or minor/noise findings after
+  the new model lands.
+- Any state-matrix case where two true rows yield different `nextAction`, where
+  mute maps to a user action, or where `nextAction` names a different
+  actor/action from the actual transition, delivery, or permission authority;
+  that would falsify the read-model architecture rather than merely its
+  presentation.
+
+# Original findings — revision 1 (retained verbatim)
+
+These findings were written against revision 1 of
+`docs/70-project/50-review-interaction-model.md`; line numbers refer to that
+revision and are retained for audit traceability, not as the current verdict.
 
 ## Blocking findings
 
@@ -250,70 +482,3 @@ host assumptions, and dependencies in the wrong order.
    (`docs/70-project/20-requirements-alignment-plan.md:56,166`).
    *Minimum correction:* narrow the residual to the remaining
    configuration-resolution path.
-
-## Decisions that must remain with the user
-
-- Whether the three-lane model becomes the governing contract.
-- Whether no-op turns always receive claims-only review, receive it only under
-  a mechanically detectable claim policy, or receive none.
-- The exact review/commit stopping unit and whether continuation may cross it
-  later.
-- Whether quiescence timeout always parks without review, and who may
-  explicitly authorize any incomplete-evidence review.
-- Which ordinary shell operations must be contained and which residuals are
-  accepted.
-- When an actionable or requested review may be superseded, expired, or
-  considered resolved; delivery alone must not settle that decision.
-
-## Claims verified against code/docs
-
-- **Recency problem:** verified. `latestSessionReview` selects the newest
-  completed/failed review for the session
-  (`src/plugins/workflow-supervisor/supervision.ts:184-227`); the panel selects
-  the newest completed report from the last ten worktree checkpoints
-  (`src/plugins/workflow-supervisor/index.ts:147-161`). Unrelated-session
-  displacement applies to the panel, not the session-filtered badge.
-- **Existing settlement/delivery:** verified as partial mechanisms, not
-  blank-slate gaps.
-- **Request/grant separation:** verified. Clean no-approval requests advance
-  through supervisor code; review denial returns without advancement
-  (`src/plugins/workflow-supervisor/wiring.ts:322-401`). Record-before-grant
-  durability remains incomplete
-  (`src/plugins/workflow-supervisor/wiring.ts:507-512`).
-- **Current review protocol:** prose verdict/severity parsing is still in use;
-  reliable finding identity is not already implemented.
-- **Current continuation:** no automatic next-stage/batch builder continuation
-  was found after `stage-advanced`; existing wakes concern findings delivery.
-- **Prevention:** enforce-mode edit/write scope and lock denial exists;
-  general stage-scoped shell containment does not. The proposal appropriately
-  preserves the cooperative-agent rather than security-boundary model.
-- **No current `nextAction`, review-class model, or full quiescence
-  implementation** was found.
-
-## Claims not assessed
-
-- No tests or fresh live-host probes were run; prior host observations quoted
-  in code were not independently reproduced.
-- Actual rendered UI behavior and the real-world frequency of displacement,
-  premature review, or user pumping were not measured.
-- The claimed verbal acceptances were not verifiable from the supplied
-  repository state or available history.
-- The complete 68-requirement status counts and historical test totals were not
-  recomputed.
-- Companion internals and downstream-project behavior were outside this audit.
-
-## Evidence that would disprove or make this direction unnecessary
-
-- Representative live traces showing no premature reviews, no actionable
-  displacement, and no user-pumped delivery/stage continuation under the
-  current implementation.
-- A completed host probe showing that the required quiescence state is
-  unavailable, with conservative unknown-wait handling producing persistent
-  stalls; that would favor explicit-transition-only review over this trigger
-  design.
-- A before/after run showing unchanged or increased user interventions,
-  duplicate gate/turn reviews, correction wakes, or minor/noise findings after
-  the new model lands.
-- Any state-matrix case where `nextAction` names a different actor/action from
-  the actual transition, delivery, or permission authority; that would falsify
-  the read-model architecture rather than merely its presentation.
