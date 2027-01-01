@@ -10,6 +10,11 @@ Baseline: the review's recorded baseline at `5691cc0` was 453 passing tests,
 The documentation restructure and Interlock rename are complete before this
 plan; the implementation path `src/plugins/workflow-supervisor/` is retained.
 
+Sequencing note (2027-01-01): the [review interaction model](50-review-interaction-model.md)
+is a draft proposing `STATE-VIS` and `TRIGGER` before `PERSIST`. That order is
+not accepted until the user reviews the contract; `PERSIST` remains the next
+item in the accepted table and no runtime work starts from the draft.
+
 ## Status vocabulary
 
 - **Implemented** — current OpenCode code and tests satisfy the requirement's

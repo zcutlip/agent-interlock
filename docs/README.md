@@ -20,9 +20,9 @@ layer for coding-agent workflows. The implementation is in progress; the root
   requirements are met on a specific host. OpenCode is the current
   implementation.
 - **Project** ([`70-project/`](70-project/README.md)) holds planning,
-  requirements alignment, the C6 and OBS-ISO increment contracts, and the
-  packaging plan. Planning notes do not specify runtime behavior; active
-  increment contracts do.
+  requirements alignment, the C6 and OBS-ISO increment contracts, the draft
+  review interaction model, and the packaging plan. Planning notes do not
+  specify runtime behavior; active increment contracts do.
 - **Records** ([`80-records/`](80-records/README.md)) preserve historical
   contracts, audits, gate verdicts, and decision records. They are evidence of
   how the project got here, not current specification.
@@ -69,7 +69,7 @@ source.
 | [Glossary](30-glossary.md) | The project vocabulary and words to avoid. |
 | [Engine](50-engine/README.md) | Implementation mechanics and harness-port guidance that are not contract requirements. |
 | [Harnesses](60-harnesses/README.md) | Host-specific implementations, starting with OpenCode. |
-| [Project](70-project/README.md) | Current planning: requirements alignment, C6 and OBS-ISO contracts, and packaging plan. |
+| [Project](70-project/README.md) | Current planning: requirements alignment, C6 and OBS-ISO contracts, draft review interaction model, and packaging plan. |
 | [Records](80-records/README.md) | Phase contracts, build plans, audits, gate verdicts, repair records, and superseded suites. |
 | [Reference](90-reference/README.md) | The challenge log and transferable lessons. |
 

@@ -623,19 +623,26 @@ the exposure, and the regression boundary that would be a bug.
   the builder grant its own request, or a grant lands without its recorded
   source. Concrete host mechanisms are documented by each harness.
 
-## 6a. Unattended supervision (R-UNA)
+## 6a. Continuous and unattended supervision (R-UNA)
+
+Autonomous continuation through declared stages and batches is a founding
+requirement of Interlock, not an optional future add-on. The user sets the work
+and the stopping point; the system must not need a fresh prompt merely to
+continue clean work, deliver findings, finish a review, or release a wake. An
+interactive collaboration mode is a deliberate exception, not the default
+operating posture.
 
 The Companion defines a separate `supervision: attended | unattended` axis
-(`unattended` requires `enforce`) as future requirements `R-UNA-1..4`:
-transitions are the primary checkpoint with turn-end reviews as backstop; the
-supervisor may wake or continue the builder boundedly to deliver findings or
-keep work moving; denials never ask the user; an escalation stops the builder
-cleanly and notifies the user.
+(`unattended` requires `enforce`) with transitions as the primary checkpoint,
+turn-end reviews as backstop, bounded builder continuation, denials that never
+ask the user, and clean escalation. Those mechanics are useful design input;
+this project does not treat attended-only operation as an acceptable end state.
 
-**Status here:** attended operation is assumed by this project's current
-design; the supervision setting and unattended behavior are not adopted or
-implemented yet. The above is captured for portability, not as a settled
-requirement of this implementation.
+**Status here:** the goal is adopted, but the current implementation does not
+yet satisfy it. Next-stage and next-batch prompting remains a gap. The active
+design for closing it is the [review interaction model](70-project/50-review-interaction-model.md),
+currently draft for user review; its proposed mechanics are not yet runtime
+requirements until accepted.
 
 ## 7. Data model (recommended concrete shapes)
 

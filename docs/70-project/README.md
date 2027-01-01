@@ -10,6 +10,7 @@ do, and code and tests may trace to them.
 | [Requirements alignment plan](20-requirements-alignment-plan.md) | The complete 68-requirement conformance inventory, statuses, evidence, and ordered increment map. |
 | [C6 policy and state write denial contract](30-c6-policy-state-denial.md) | The first runtime repair increment: protected-path denial in every mode and failure path. |
 | [OBS-ISO event and hook exception isolation contract](40-obs-iso-event-isolation.md) | The second runtime repair increment: isolate event dispatch, hooks, and fire-and-forget tasks with named incidents. |
+| [Review interaction model](50-review-interaction-model.md) | Draft contract for prevent/guide/decide lanes, quiescent review triggering, actionable-review retention, next-action visibility, and the proposed increment sequence. |
 
 Historical build plans, contracts, audits, and gate verdicts are preserved
 under [Records](../80-records/README.md).
