@@ -1,4 +1,5 @@
 import { Plugin } from "@opencode/plugin/tui"
+import { SyntaxStyle } from "@opentui/core"
 import { appendFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
@@ -100,6 +101,12 @@ function timeLabel(time: number | null | undefined): string {
   return typeof time === "number" ? new Date(time).toLocaleTimeString() : "—"
 }
 
+function trimReviewerPreamble(text: string): string {
+  const lines = text.split("\n")
+  const start = lines.findIndex((line) => /^\s*(?:#{1,6}\s+Review\b|\*{0,2}(?:Mode|Verdict)\*{0,2}:)/i.test(line))
+  return start > 0 ? lines.slice(start).join("\n") : text
+}
+
 function reviewOutcome(review: NonNullable<BadgeState["review"]>): string {
   if (review.verdict === "REVIEW_FAILED") return "failed"
   if (review.verdict === "UNKNOWN") return "unknown"
@@ -117,6 +124,19 @@ export default Plugin.define({
     const own = directoryOf(context.location ?? context.data.location.default())
     const request = own === undefined ? {} : { location: { directory: own } }
     const base = context.theme.text.base
+    const markdownStyle = SyntaxStyle.fromStyles(
+      {
+        default: { fg: base },
+        "markup.heading": { fg: base, bold: true },
+        "markup.strong": { fg: base, bold: true },
+        "markup.italic": { fg: base, italic: true },
+        "markup.raw": { fg: base },
+        "markup.link": { fg: base, underline: true },
+        "markup.link.label": { fg: base, underline: true },
+        "markup.link.url": { fg: base, underline: true },
+      },
+      context.renderer.nativeScene,
+    )
 
     const [badges, updateBadges] = context.storage.memory("local.workflow-supervisor.badges", {
       initial: {} as Record<string, BadgeState>,
@@ -249,43 +269,41 @@ export default Plugin.define({
         return <text fg={base}>Interlock is not enabled for this project.</text>
       }
 
-      // One <text> element, not one per block: the host panel gives each
-      // top-level child its own scroll region, so multiple children render as
-      // indistinguishable side-by-side subpanels. A single element is a
-      // single scroll region; separator banners mark message boundaries.
-      const lines: string[] = [
-        `mode: ${state.mode ?? "advisory"} · episode: ${state.episodeMode ?? "delegate"} · contract: ${state.contractPath ?? "unavailable"} · steering ${state.attempts ?? 0}/${state.limit ?? 3}${state.hasUnresolved ? " · unresolved findings" : " · no unresolved findings"} · esc/q closes`,
+      // One <markdown> element keeps one scroll region while rendering the
+      // review as prose instead of raw `**` markers. The latest report leads;
+      // checkpoints, steering and the reasserted context stay below it.
+      const sections: string[] = [
+        [
+          `- **Mode:** ${state.mode ?? "advisory"} · **Episode:** ${state.episodeMode ?? "delegate"}`,
+          `- **Contract:** ${state.contractPath ?? "unavailable"}`,
+          `- **Steering:** ${state.attempts ?? 0}/${state.limit ?? 3}${state.hasUnresolved ? " · unresolved findings" : " · no unresolved findings"}`,
+          "- **Keys:** esc/q closes",
+        ].join("\n"),
       ]
-      if (state.reassertion) {
-        lines.push("", "──────── reasserted on every model call ────────", state.reassertion)
+      if (state.latestReport) {
+        sections.push(
+          `## Latest report\n\n*${state.latestReport.path}*\n\n${trimReviewerPreamble(state.latestReport.text)}${state.latestReport.truncated ? "\n\n*[report truncated for display]*" : ""}`,
+        )
+      }
+      if ((state.checkpoints ?? []).length > 0) {
+        sections.push(
+          `## Recent checkpoints\n\n${(state.checkpoints ?? [])
+            .map(
+              (checkpoint) =>
+                `- \`${checkpoint.id.slice(0, 12)}\` ${checkpoint.status}${checkpoint.verdict ? ` · ${checkpoint.verdict}` : ""}${checkpoint.effectiveMode ? ` · ${checkpoint.effectiveMode}` : ""} · ${timeLabel(checkpoint.time)}`,
+            )
+            .join("\n")}`,
+        )
       }
       for (const delivery of (state.steering ?? []).slice(-3)) {
-        lines.push(
-          "",
-          `══════ delivered to builder · checkpoint ${delivery.checkpointID.slice(0, 12)} · attempt ${delivery.attempts} · ${timeLabel(delivery.time)} ══════`,
-          delivery.text,
+        sections.push(
+          `## Delivered to builder · ${delivery.checkpointID.slice(0, 12)}\n\n*Attempt ${delivery.attempts} · ${timeLabel(delivery.time)}*\n\n${delivery.text}`,
         )
       }
-      lines.push("", "──────── recent checkpoints ────────")
-      for (const checkpoint of state.checkpoints ?? []) {
-        lines.push(
-          `· ${checkpoint.id.slice(0, 12)} ${checkpoint.status}${checkpoint.verdict ? ` · ${checkpoint.verdict}` : ""}${checkpoint.effectiveMode ? ` · ${checkpoint.effectiveMode}` : ""} · ${timeLabel(checkpoint.time)}`,
-        )
+      if (state.reassertion && !(state.hasUnresolved && state.latestReport)) {
+        sections.push(`## Current builder context\n\n${state.reassertion}`)
       }
-      if (state.latestReport) {
-        lines.push("", `──────── latest report · ${state.latestReport.path} ────────`)
-        if (state.hasUnresolved && state.reassertion) {
-          // The reassertion above already carries the unresolved report
-          // verbatim — printing it twice doubles the panel for nothing.
-          lines.push("[full text shown above in the reassertion — open the file for the raw report]")
-        } else {
-          lines.push(state.latestReport.text)
-          if (state.latestReport.truncated) {
-            lines.push("[report truncated for display — open the file above for the rest]")
-          }
-        }
-      }
-      return <text fg={base}>{lines.join("\n")}</text>
+      return <markdown content={sections.join("\n\n---\n\n")} syntaxStyle={markdownStyle} />
     }
 
     context.ui.slot({
@@ -485,6 +503,7 @@ export default Plugin.define({
       stopUpdated()
       stopEscalation()
       clearInterval(pulseTimer)
+      void context.renderer.idle().then(() => markdownStyle.destroy())
     }
   },
 })
