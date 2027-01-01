@@ -1,18 +1,17 @@
 # Review interaction model — independent design audit
 
-Status: updated audit of revision 2 and its uncommitted companion documentation;
+Status: updated audit of revision 3 and its companion documentation;
 discussion input, not a gate verdict and not an acceptance decision. Audited
 date: 2027-01-01.
 
 Target: [review interaction model](../70-project/50-review-interaction-model.md)
-and its staged companion edits across `docs/20-format/10-format.md`,
-`docs/30-glossary.md`, `docs/50-engine/10-port-guidance.md`,
-`docs/60-harnesses/opencode/10-implementation.md`,
+and the companion edits in `docs/20-format/10-format.md`,
+`docs/50-engine/10-port-guidance.md`,
 `docs/60-harnesses/opencode/20-authority-boundary.md`,
 `docs/70-project/20-requirements-alignment-plan.md`, and
-`docs/90-reference/10-challenges.md`. Claims were checked against the working
-tree, not the proposal's assertions. No runtime tests or live-host probes were
-run.
+`docs/70-project/50-review-interaction-model.md`. Claims were checked against
+the working tree, not the proposal's assertions. No runtime tests or live-host
+probes were run.
 
 Founding purpose tested:
 
@@ -24,22 +23,101 @@ Founding purpose tested:
 
 ## Verdict
 
-**READY WITH CHANGES.** Revision 2 is a substantive correction of revision 1.
-It removes the authority-violating gate example, separates origin/outcome/scope/
-ownership, makes timeout behavior honest, adds host probes before quiescence
-locking, makes `nextAction` a pure projection, splits visibility from durability,
-and marks its choices as proposals. All six original blockers have substantive
-responses.
+**Direction: READY WITH CHANGES.** The three-lane model, mode-bounded Guide,
+honest quiescence, pure `nextAction` projection, explicit increment ownership,
+and preservation of settled informed-parking behavior are faithful to the
+founding purpose. All six revision-1 blockers and all eight revision-2 major
+findings received substantive responses, recorded in the closure table below.
 
-This is not acceptance. The current `FINDINGS`, `STATE-VIS`, and `GATE-AUTH`
-contracts should not lock until the major findings below are corrected: the
-actor matrix is not deterministic when several source states match, stable
-finding identity has no allocation/matching protocol, and required
-`IDENTITY`/`EVIDENCE`/`COMMANDS` dependencies remain unordered. `GATE-AUTH`
-also proposes removing a settled below-enforce informed-grant behavior as if it
-were a specification contradiction rather than a separate user decision.
+**Contract lock: NOT READY** for `FINDINGS`, `TRIGGER`, `STATE-VIS`, and
+stopping-point ownership until the four substantive revision-3 items below
+close. These are implementation-contract corrections, not evidence against the
+direction. The next audit is closed to this fixed list; it must not become
+another open-ended design review.
 
-## Revision 2 findings (current working tree)
+## Current findings — revision 3
+
+### Contract-lock corrections
+
+1. **R3-C1 — Successful correction execution is misclassified as an
+   interrupted wake.** `docs/70-project/50-review-interaction-model.md:201-208`
+   says an execution that ends without same-ID resolution becomes
+   `wake_interrupted`. Ordinary corrections cannot meet that condition at
+   execution end: `session.execution.succeeded` only schedules the asynchronous
+   review afterward (`src/plugins/workflow-supervisor/index.ts:1605-1620`). The
+   actor matrix then orders supervisor redelivery at
+   `docs/70-project/50-review-interaction-model.md:261`, recreating the
+   correction loop this design is meant to end.
+   *Minimum correction:* add an `awaiting_review` execution state with
+   `supervisor / wait` and no delivery/wake/retry. Reserve `wake_interrupted`
+   for failed or interrupted execution; reviewer failure follows reviewer
+   recovery. *Acceptance check:* a wake-triggered successful correction ending
+   before review causes zero redeliveries, wakes, or retries; one review
+   determines same-ID resolution; failed execution still enters
+   `wake_interrupted`. Owning increment: `FINDINGS`, consumed by `TRIGGER`.
+
+2. **R3-C2 — Finding IDs are undefined for contract-only sessions and
+   instance restarts.** `docs/70-project/50-review-interaction-model.md:173-177`
+   allocates IDs from a durable per-instance sequence, but contract-only review
+   has no instance (`docs/20-format/10-format.md:21-22`), and a restarted
+   instance can reuse `f-0001` while findings remain open across sessions.
+   *Minimum correction:* use a worktree-scoped sequence or instance-namespaced
+   IDs and define identity continuity across instance end/restart.
+   *Acceptance check:* a blocking finding in a contract-only session receives a
+   stable ID, and restart produces no collision with an open finding. Owning
+   increment: `FINDINGS`.
+
+3. **R3-C3 — The stopping-point record has no implementation owner.**
+   `docs/70-project/50-review-interaction-model.md:312-318` requires an explicit
+   terminal, declared-batch, or pause/stop record, but the sequence at
+   `:337-350` assigns no increment to create, persist, or complete it.
+   `STATE-VIS` only projects such records; `CONTINUE` only consumes them.
+   *Minimum correction:* assign stopping-point declaration, completion, and
+   pause records to a named increment before `STATE-VIS` and `CONTINUE`, or add
+   a separately gated `STOP-UNIT` increment. *Acceptance check:* the owning
+   RED contract names the record schema, persistence, completion path, and
+   consumers. Owning increment: sequence assignment before `STATE-VIS`.
+
+4. **R3-C4 — Incomplete-evidence reviews can indirectly authorize
+   continuation.** An explicit incomplete-evidence review "cannot automatically
+   advance a gate"
+   (`docs/70-project/50-review-interaction-model.md:128-131`), but its
+   structured resolutions (`:181-189`) can close findings, satisfying the
+   continuation precondition at `:301-303` without a gate approval.
+   *Minimum correction:* incomplete-evidence reviews emit proposed resolutions
+   only; they never automatically close actionable findings or release
+   continuation. Explicit user close or a complete review is required.
+   *Acceptance check:* an incomplete review leaves the finding open and causes
+   zero continuation wakes. Owning increments: `FINDINGS`, `TRIGGER`,
+   `CONTINUE`.
+
+### Non-blocking edits for the owning contracts
+
+- **R3-N1 — Acceptance wording ambiguity.**
+  `docs/70-project/50-review-interaction-model.md:383` says "independently of
+  reviewer failure," which can imply an ordinary approval grant despite a
+  failed review; current code denies before creating the pending record
+  (`src/plugins/workflow-supervisor/wiring.ts:360-369`). Say "clean declared
+  approval after all declared reviews pass"; a reviewer-failure denial uses
+  only the separately eligible override path with failing rule IDs.
+- **R3-N2 — REVIEWER scope grammar.**
+  `docs/70-project/50-review-interaction-model.md:341` says "supervisor-issued
+  finding IDs/severity." Write "supervisor-issued finding IDs, structured
+  reviewer severity."
+- **R3-N3 — Undefined `superseded` transition.** The state appears at
+  `docs/70-project/50-review-interaction-model.md:193-194`, but `:187-189`
+  specifies only resolution or explicit user close. Define valid same-ID
+  supersession evidence or remove the state.
+
+"Accept findings" at
+`docs/70-project/50-review-interaction-model.md:275-280,387` is not classified
+as a defect: it is an unresolved user decision, recorded below.
+
+# Historical findings — revision 2 (verbatim)
+
+These findings were written against revision 2 of
+`docs/70-project/50-review-interaction-model.md`; line numbers refer to that
+revision and are retained for traceability, not as the current verdict.
 
 ### Major findings
 
@@ -162,14 +240,60 @@ were a specification contradiction rather than a separate user decision.
   current-state claims, containment acceptance, acceptance matrix, OBS-ISO,
   unattended-goal, and C6 residual wording.
 
+## Closure record for prior findings
+
+- **Revision 1 — six blockers and twelve major / four minor findings:**
+  substantively corrected across revisions 2 and 3; original wording retained
+  verbatim below for traceability, not as current blockers.
+- **R2-M1 — `nextAction` precedence:** closed at revision 3
+  `:223-249,275-288`; boundary conflict is a user decision.
+- **R2-M2 — mute mapped to user action:** closed at `:282-288`.
+- **R2-M3 — finding identity protocol:** core closed at `:173-189`;
+  scope/restart gap remains **R3-C2**.
+- **R2-M4 — dependency order:** `IDENTITY` and `EVIDENCE-WINDOW` added at
+  `:343-345`, `COMMANDS` scoped at `:131-132,357-362`; stopping-record
+  ownership remains **R3-C3**.
+- **R2-M5 — false `GATE-AUTH` ambiguity:** closed at `:87-95,352-355` and in
+  `docs/20-format/10-format.md:33-46`,
+  `docs/50-engine/10-port-guidance.md:403-408`.
+- **R2-M6 — `GATE-AUTH` ownership overlap:** closed by removing `GATE-AUTH`;
+  R-GAT-7 remains with `COMMANDS`.
+- **R2-M7 — delivery recovery:** core closed at `:191-215`; successful
+  correction regression remains **R3-C1**.
+- **R2-M8 — `NOT_REQUESTED` omitted:** closed at `:146-150,389`.
+- **R2 minor 1 — approval acceptance wording:** split at `:381-384`; residual
+  wording is **R3-N1**.
+- **R2 minor 2 — C6 hedging:** closed in
+  `docs/60-harnesses/opencode/20-authority-boundary.md:152-156`.
+
+## Audit closure rule
+
+This audit is closed to **R3-C1–C4** and **R3-N1–N3**. The next check is
+`closed` or `not closed` per ID, verified against the changed lines and their
+acceptance checks. No new requirements, architecture, terminology, or
+whole-document findings are introduced by the audit.
+
+New discoveries go to the owning increment's RED contract unless they
+demonstrate a founding-authority or user-stopping-boundary violation, require
+user pumping, contradict current gate authority, or are impossible on the host;
+only those four conditions reopen direction. If the same ID fails two correction
+attempts, report that exact failure and stop for a user either/or decision
+rather than commissioning another broad audit.
+
 ## Decisions that must remain with the user
+
+The four current corrections are specification edits, not user decisions.
+These choices remain with the user:
 
 - Whether the three-lane model becomes the governing contract.
 - Whether no-op turns always receive claims-only review, receive it only under
   a mechanically detectable claim policy, or receive none.
 - The exact review/commit stopping unit and whether continuation may cross it
-  later; when that boundary is reached with major findings open, whether fixes
-  come first or the user reviews with findings disclosed.
+  later; at that boundary with major findings open, whether fixes come first or
+  the user reviews with findings disclosed.
+- What "accept findings" authorizes: an explicit user close, or review/commit
+  while findings remain open and disclosed. This was previously misclassified
+  as an audit finding and must not be inferred from row order or prose.
 - Whether quiescence timeout always parks without review, and who may
   explicitly authorize any incomplete-evidence review.
 - Which ordinary shell operations must be contained and which residuals are
@@ -217,8 +341,19 @@ were a specification contradiction rather than a separate user decision.
 - **R-REP-1 verdict vocabulary:** verified. `NOT_REQUESTED` is required for
   clean no-transition checkpoints (`docs/10-requirements.md:405-407`) and
   recognized by current parsing (`src/plugins/workflow-supervisor/steering.ts:24-28`).
-- **Working-tree scope:** only documentation changed in this revision; no
-  runtime source or test file was modified by the implementor.
+- **Revision 3 factual basis:** successful execution schedules the
+  post-turn review (`src/plugins/workflow-supervisor/index.ts:1605-1620`);
+  contract-only sessions have no instance (`docs/20-format/10-format.md:21-22`);
+  a review denial returns without creating a pending approval
+  (`src/plugins/workflow-supervisor/wiring.ts:360-369`). These ground R3-C1,
+  R3-C2, and R3-N1.
+- **Working-tree scope:** revision 3 changed five documentation files —
+  `docs/70-project/50-review-interaction-model.md`,
+  `docs/20-format/10-format.md`, `docs/50-engine/10-port-guidance.md`,
+  `docs/60-harnesses/opencode/20-authority-boundary.md`, and
+  `docs/70-project/20-requirements-alignment-plan.md`. They were staged when
+  audited and are clean in the current working tree; only this report is
+  modified. No runtime source or test file was changed by the implementor.
 
 ## Claims not assessed
 
