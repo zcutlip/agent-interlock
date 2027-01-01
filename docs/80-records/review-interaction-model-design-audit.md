@@ -1,16 +1,13 @@
 # Review interaction model — independent design audit
 
-Status: updated audit of revision 3 and its companion documentation;
-discussion input, not a gate verdict and not an acceptance decision. Audited
-date: 2027-01-01.
+Status: final audit of revision 4; discussion input, not a gate verdict and
+not an acceptance decision. Audited date: 2027-01-01.
 
 Target: [review interaction model](../70-project/50-review-interaction-model.md)
-and the companion edits in `docs/20-format/10-format.md`,
-`docs/50-engine/10-port-guidance.md`,
-`docs/60-harnesses/opencode/20-authority-boundary.md`,
-`docs/70-project/20-requirements-alignment-plan.md`, and
-`docs/70-project/50-review-interaction-model.md`. Claims were checked against
-the working tree, not the proposal's assertions. No runtime tests or live-host
+and its staged companion edit in
+`docs/70-project/20-requirements-alignment-plan.md`. Earlier companion edits
+are recorded in the closure record below. Claims were checked against the
+working tree, not the proposal's assertions. No runtime tests or live-host
 probes were run.
 
 Founding purpose tested:
@@ -23,19 +20,20 @@ Founding purpose tested:
 
 ## Verdict
 
-**Direction: READY WITH CHANGES.** The three-lane model, mode-bounded Guide,
-honest quiescence, pure `nextAction` projection, explicit increment ownership,
-and preservation of settled informed-parking behavior are faithful to the
-founding purpose. All six revision-1 blockers and all eight revision-2 major
-findings received substantive responses, recorded in the closure table below.
+**READY.** Revision 4 closes every item in the fixed checklist:
+**R3-C1–C4** and **R3-N1–N3**. There are no open audit findings. This design
+review ends here; the choices listed under decisions remain with the user, and
+implementation details belong to the owning increment contracts.
 
-**Contract lock: NOT READY** for `FINDINGS`, `TRIGGER`, `STATE-VIS`, and
-stopping-point ownership until the four substantive revision-3 items below
-close. These are implementation-contract corrections, not evidence against the
-direction. The next audit is closed to this fixed list; it must not become
-another open-ended design review.
+No runtime behavior was verified; this verdict covers the documentation audit
+only.
 
-## Current findings — revision 3
+# Historical findings — revision 3 (verbatim)
+
+These findings were written against revision 3 of
+`docs/70-project/50-review-interaction-model.md`; line numbers refer to that
+revision. All seven items were closed in revision 4, as recorded in the closure
+record below.
 
 ### Contract-lock corrections
 
@@ -249,41 +247,57 @@ revision and are retained for traceability, not as the current verdict.
   `:223-249,275-288`; boundary conflict is a user decision.
 - **R2-M2 — mute mapped to user action:** closed at `:282-288`.
 - **R2-M3 — finding identity protocol:** core closed at `:173-189`;
-  scope/restart gap remains **R3-C2**.
+  scope/restart gap **R3-C2** closed in revision 4.
 - **R2-M4 — dependency order:** `IDENTITY` and `EVIDENCE-WINDOW` added at
   `:343-345`, `COMMANDS` scoped at `:131-132,357-362`; stopping-record
-  ownership remains **R3-C3**.
+  ownership **R3-C3** closed in revision 4.
 - **R2-M5 — false `GATE-AUTH` ambiguity:** closed at `:87-95,352-355` and in
   `docs/20-format/10-format.md:33-46`,
   `docs/50-engine/10-port-guidance.md:403-408`.
 - **R2-M6 — `GATE-AUTH` ownership overlap:** closed by removing `GATE-AUTH`;
   R-GAT-7 remains with `COMMANDS`.
 - **R2-M7 — delivery recovery:** core closed at `:191-215`; successful
-  correction regression remains **R3-C1**.
+  correction regression **R3-C1** closed in revision 4.
 - **R2-M8 — `NOT_REQUESTED` omitted:** closed at `:146-150,389`.
 - **R2 minor 1 — approval acceptance wording:** split at `:381-384`; residual
-  wording is **R3-N1**.
+  wording **R3-N1** closed in revision 4.
 - **R2 minor 2 — C6 hedging:** closed in
   `docs/60-harnesses/opencode/20-authority-boundary.md:152-156`.
 
+## Revision 4 closure (fixed checklist)
+
+Line numbers refer to `docs/70-project/50-review-interaction-model.md`
+revision 4.
+
+- **R3-C1 — closed:** `awaiting_review` state and zero redelivery/wake/retry
+  rules (`:209-220`), matrix row (`:278`), acceptance case (`:410`).
+- **R3-C2 — closed:** durable worktree-scoped sequence used by contract-only
+  sessions and never reset on instance end/restart (`:175-179`), acceptance
+  case (`:411`).
+- **R3-C3 — closed:** `STOP-UNIT` owns the record schema, declaration,
+  completion, and pause/stop paths (`:342-344`), precedes `STATE-VIS` and
+  `CONTINUE` (`:366-371`), and is reflected in
+  `docs/70-project/20-requirements-alignment-plan.md`.
+- **R3-C4 — closed:** incomplete-evidence reviews emit proposed resolutions
+  only (`:188-190`), cannot satisfy continuation preconditions (`:315-319`),
+  and have an acceptance case (`:412`).
+- **R3-N1 — closed:** clean declared approval requires all declared reviews to
+  pass; reviewer denial uses only the separate eligible override (`:270,404`).
+- **R3-N2 — closed:** REVIEWER scope separates supervisor-issued finding IDs
+  from structured reviewer severity (`:361`).
+- **R3-N3 — closed:** complete-review same-ID evidence can mark a finding
+  superseded; rewording alone is never evidence (`:183-187`).
+
 ## Audit closure rule
 
-This audit is closed to **R3-C1–C4** and **R3-N1–N3**. The next check is
-`closed` or `not closed` per ID, verified against the changed lines and their
-acceptance checks. No new requirements, architecture, terminology, or
-whole-document findings are introduced by the audit.
-
-New discoveries go to the owning increment's RED contract unless they
-demonstrate a founding-authority or user-stopping-boundary violation, require
-user pumping, contradict current gate authority, or are impossible on the host;
-only those four conditions reopen direction. If the same ID fails two correction
-attempts, report that exact failure and stop for a user either/or decision
-rather than commissioning another broad audit.
+This audit is closed. All seven fixed-checklist IDs are closed; no further
+audit loop or new finding class is scheduled from this report. Remaining user
+choices are listed below, and implementation details belong to the owning
+increments' RED contracts.
 
 ## Decisions that must remain with the user
 
-The four current corrections are specification edits, not user decisions.
-These choices remain with the user:
+The audit found no open defects. These choices remain with the user:
 
 - Whether the three-lane model becomes the governing contract.
 - Whether no-op turns always receive claims-only review, receive it only under
@@ -347,12 +361,10 @@ These choices remain with the user:
   a review denial returns without creating a pending approval
   (`src/plugins/workflow-supervisor/wiring.ts:360-369`). These ground R3-C1,
   R3-C2, and R3-N1.
-- **Working-tree scope:** revision 3 changed five documentation files —
-  `docs/70-project/50-review-interaction-model.md`,
-  `docs/20-format/10-format.md`, `docs/50-engine/10-port-guidance.md`,
-  `docs/60-harnesses/opencode/20-authority-boundary.md`, and
-  `docs/70-project/20-requirements-alignment-plan.md`. They were staged when
-  audited and are clean in the current working tree; only this report is
+- **Working-tree scope:** revision 4 stages two documentation files —
+  `docs/70-project/50-review-interaction-model.md` and
+  `docs/70-project/20-requirements-alignment-plan.md`. The earlier five-file
+  companion set is clean in the current working tree; only this report is
   modified. No runtime source or test file was changed by the implementor.
 
 ## Claims not assessed
