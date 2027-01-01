@@ -327,6 +327,15 @@ implementation's conformance status:
   and record contents remain portable. The actual portability limitations are
   the `parts`/`driven` definition fields, the record-shape gaps, and
   extension-preservation gaps.
+- **Supervisor-owned scope exemption:** `evaluateStageScope` and
+  `isPathWritable` ignore `.opencode/opencode.json{,c}`,
+  `.opencode/workflow.jsonc`, `.opencode/workflows/**`,
+  `.opencode/workflow-state/**`, and `.opencode/workflow-review/**`. These
+  are harness setup, not project work. Other unassigned paths — including
+  `.opencode/agents/**` — still fail scope, and project config still follows
+  its declared role. `scope-exemption.test.ts` pins the exemption and its
+  narrowness; C6 still protects policy, definitions, and state from agent
+  edits independently of scope.
 - **Gaps:** structured `report.json` and closed report schema, git-tree-object
   snapshots, and fully portable checkpoint/state record shapes remain future
   work; structured records and evidence records are still harness-private

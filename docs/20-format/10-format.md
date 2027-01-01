@@ -53,6 +53,14 @@ Where this document and the Companion text disagree, this document wins:
    empty list mutes nothing. These are policy fields, never workflow-definition
    fields, and a reader of this format accepts them; unknown policy fields
    otherwise fail closed.
+7. **Supervisor-owned configuration is not project work.** Scope evaluation
+   and the scope half of the write fence ignore the harness's own policy,
+   plugin configuration, workflow definitions, runtime state, and review
+   evidence; their exact paths are adapter choices. A user committing those
+   files during a stage does not create an unassigned scope violation.
+   Project configuration matched by path roles, the contract, and arbitrary
+   other files remain subject to the ordinary scope rules; this is not a
+   blanket exemption for configuration files or for a whole config directory.
 
 This document is not a build gate record. Harness conformance status is
 documented under [harnesses](../60-harnesses/README.md).

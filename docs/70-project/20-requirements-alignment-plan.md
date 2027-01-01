@@ -152,7 +152,7 @@ run.
 | --- | --- | --- | --- |
 | R-GAT-1 | Implemented | `index.ts:676-745` exposes `interlock.transition`; `wiring.ts:189-402` evaluates requests and only `wiring.ts:414-459` advances a stage after a grant. | — |
 | R-GAT-2 | Partial | `transitions.ts:246-596` evaluates scope, locks, deterministic rules, run output, and rule evidence; review/approval are consumed in `wiring.ts:322-398`, but review verdicts still come from prose (`review.ts:29-44`). | REVIEWER |
-| R-GAT-3 | Implemented | `transitions.ts:280-310` checks changed scope and locks against stage entry; `wiring.ts:535-563` and `index.ts:849-918` deny scope/lock violations through the permission hook. | — |
+| R-GAT-3 | Implemented | `transitions.ts:241-264` checks changed scope and locks against stage entry; `wiring.ts:535-565` and `index.ts:849-918` deny scope/lock violations through the permission hook. `isSupervisorOwnedPath` (`transitions.ts:95`) exempts only harness-owned config/state, with narrowness pinned by `scope-exemption.test.ts`. | — |
 | R-GAT-4 | Implemented | `locks.ts:105-339` implements hash manifests, active locks, re-verification, and sanctioned reopen; `wiring.ts:427-459` runs lock lifecycle on stage advance; `index.ts` hook checks `isPathWritable`. | — |
 | R-GAT-5 | Implemented | `docs/60-harnesses/opencode/20-authority-boundary.md` and requirements §6 state the cooperative same-user limit, command-write exposure, and accepted limitations. | — |
 | R-GAT-6 | Implemented | `index.ts:849-918` evaluates the permission hook without a primary/child filter; `observer.ts:181` excludes automatic review for children while enforcement applies to all sessions. | — |
