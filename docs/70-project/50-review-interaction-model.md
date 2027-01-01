@@ -1,6 +1,6 @@
 # Review interaction model
 
-Status: **draft revision 3 for user review**, following the independent design
+Status: **draft revision 4 for user review**, following the independent design
 audit in `docs/80-records/review-interaction-model-design-audit.md`. No runtime
 behavior is changed by this document. Every model, default, stopping rule, and
 sequence choice below remains proposed until the user accepts it.
@@ -173,14 +173,21 @@ state.
 ### Identity allocation and matching
 
 - The supervisor, not the reviewer, allocates each finding ID from a durable
-  per-instance sequence (for example `f-0007`) when the structured report first
-  arrives. A checkpoint ID is not a finding ID.
+  **worktree-scoped** sequence (for example `f-00000007`) when the structured
+  report first arrives. Contract-only sessions use the same worktree sequence;
+  instance end/restart never resets it. Open IDs therefore cannot collide across
+  sessions or instances. A checkpoint ID is not a finding ID.
 - Every later reviewer envelope includes the open findings for that session:
   ID, original evidence, severity, owner, and delivery state. The reviewer must
   use those IDs for `repeats` and `resolutions`.
 - A resolution is structured data: `{ findingId, evidence }`. It is valid only
   for an open ID and names the current evidence that proves the fix. A reviewer
-  may resolve some findings and leave others open.
+  may resolve some findings and leave others open. A complete review may instead
+  record `{ findingId, evidence, resolution: "superseded" }` when the original
+  finding no longer applies; rewording alone is never supersession evidence.
+- An incomplete-evidence review emits **proposed resolutions only**. Its
+  resolutions and supersessions never close a finding, release continuation, or
+  substitute for a complete review or explicit user close.
 - An uncertain match stays open. The supervisor never merges, resolves, or
   supersedes findings by prose similarity. A genuinely new issue receives a new
   supervisor-issued ID.
@@ -199,13 +206,18 @@ and resolution evidence. Delivery and execution states are explicit:
 - `wake_held` — an automatic wake is waiting for folder quiescence;
 - `wake_sent` — a wake was sent, with no execution observed yet;
 - `correction_running` — a correction execution started;
-- `delivery_failed` or `wake_interrupted` — sending or correction failed before
-  same-ID resolution;
+- `awaiting_review` — correction execution succeeded and its asynchronous review
+  has not completed; no redelivery, wake, or retry is allowed;
+- `delivery_failed` or `wake_interrupted` — sending failed, or execution failed
+  or was interrupted before same-ID resolution;
 - `escalated` — the bounded automatic recovery budget is exhausted.
 
-Accepted, wake-sent, and correction-running findings remain open. An execution
-that ends without same-ID resolution becomes `wake_interrupted` (or remains
-open with a recorded correction failure); it is never treated as fixed.
+Accepted, wake-sent, correction-running, and awaiting-review findings remain
+open. A successful correction enters `awaiting_review`: the supervisor waits for
+one review to determine same-ID resolution and causes zero redeliveries, wakes,
+or retries. Only failed or interrupted execution becomes `wake_interrupted`.
+Reviewer failure after a successful correction follows bounded reviewer
+recovery, not wake recovery.
 
 Automatic reviewer, capture, and delivery/wake retries each use a bounded
 budget, with a reference default of **three automatic attempts per incident**.
@@ -245,7 +257,8 @@ actor could legitimately act.
 Primary selection uses this order: configuration failure → observed user-input
 wait → gate decision → supervisor evidence gap → failed/interrupted correction
 delivery → undelivered or held builder finding → accepted/running builder
-finding → quiescence/helper wait → reviewer/stale/abandoned-claim recovery →
+finding → correction awaiting review → quiescence/helper wait →
+reviewer/stale/abandoned-claim recovery →
 reached stopping point → declared continuation → ordinary idle.
 
 | Source state | Primary actor / kind | Required behavior |
@@ -254,7 +267,7 @@ reached stopping point → declared continuation → ordinary idle.
 | Observed user-input wait | user / wait | Name the wait; do not render reviewing. |
 | Enforce deterministic denial | builder / fix | Correct and re-request; no grant. |
 | Below-enforce deterministic pending | user / grant | Show failing IDs and informed-grant command; builder correction is a secondary action. |
-| Clean declared-approval gate | user / grant | Show results and exact approval command. |
+| Clean declared-approval gate after all declared reviews pass | user / grant | Show results and exact approval command; reviewer denial uses only the separate override path. |
 | Permitted reviewer-failure override | user / grant | Name the eligible override; supervisor retry is secondary. |
 | Builder-owned review denial | builder / fix | Correct and re-request; no blind grant. |
 | Supervisor evidence gap | supervisor / fix | Capture/repair or escalate; never wake builder for impossible evidence. |
@@ -262,6 +275,7 @@ reached stopping point → declared continuation → ordinary idle.
 | Open builder finding, undelivered | supervisor / wait | Deliver/wake automatically; no user courier prompt. |
 | Wake held for folder activity | supervisor / wait | Show hold reason; release mechanically. |
 | Accepted or correction-running finding | builder / fix | Remains open until same-ID resolution. |
+| Correction awaiting review | supervisor / wait | Zero redelivery, wake, or retry; one review determines same-ID resolution. |
 | Recovery budget exhausted | user / wait | Escalation names the stalled finding/incident; automatic retries stop. |
 | Helper/evidence outstanding or quiescence unknown | supervisor / wait | No reviewer launch; show outstanding signals. |
 | Quiescence timeout | supervisor / retry | No hollow review; retry only within its bound, then escalate. |
@@ -300,7 +314,9 @@ state, secondary actions, and clearly labeled recent activity.
 - Pending or denied transitions never trigger next-stage continuation.
 - Continuation requires a granted transition, the current execution finished,
   quiescence, no open blocking/major builder finding, no required evidence
-  failure, and no reached stopping point.
+  failure, and no reached stopping point. Only complete-review same-ID
+  resolutions or explicit user closes count; proposed resolutions from an
+  incomplete-evidence review never satisfy this precondition.
 - A user prompt is never required to deliver a finding, finish a review, release
   a wake, or perform an authorized continuation.
 
@@ -323,6 +339,10 @@ boundary is a separate later choice. Until such a boundary is declared, the
 system must say ordinary idle or declared continuation, not invent
 `review_commit`.
 
+`STOP-UNIT` owns the stopping-point record schema, durable declaration,
+completion path, and pause/stop records. `STATE-VIS` only projects those records;
+`CONTINUE` only consumes them.
+
 Stage context belongs to the existing `CONTEXT` increment: current stage,
 allowed roles, done criteria, and transition-request instructions, plus its
 existing change-only reassertion ownership. `CONTINUE` consumes that context;
@@ -338,16 +358,17 @@ to start until this interaction contract is accepted.
 | --- | --- | --- | --- |
 | 1 | `VIS-SLICE` | Session-filter the panel report; show existing instance/gate/wait facts; no retention or nextAction | Small read-only presentation slice using current records |
 | 2 | `PERSIST` | Existing checkpoint durability, claims, wait/defer source facts, evidence-last and abandoned-claim recovery | Durability only; persists no derived nextAction |
-| 3 | `REVIEWER` | Structured envelope/report, supervisor-issued finding IDs/severity, typed failures, open-ID resolutions | Supplies reliable outcomes and identity inputs |
-| 4 | `FINDINGS` | Durable open/resolved/superseded lifecycle, ownership, delivery/execution recovery and budgets | Supplies actionable state without prose guessing |
+| 3 | `REVIEWER` | Structured envelope/report, supervisor-issued finding IDs, structured reviewer severity, typed failures, open-ID resolutions | Supplies reliable outcomes and identity inputs |
+| 4 | `FINDINGS` | Durable open/resolved/superseded lifecycle, ownership, delivery/execution recovery including awaiting_review, and budgets | Supplies actionable state without prose guessing |
 | 5 | `IDENTITY` | Existing question/attempt/earlier identity work plus stale marking | Required before STATE-VIS can project stale reviews |
 | 6 | `EVIDENCE-WINDOW` | Required turn-window and completeness slice, including unobserved-path inputs for containment | Required before TRIGGER can call evidence complete |
 | 7 | `TRIGGER` | Host-probed quiescence, no-op policy, honest wait/timeout states, gate-turn suppression | Consumes durable findings and complete evidence windows |
-| 8 | `STATE-VIS` | Pure nextAction projection, open-finding panel, full actor matrix and live UI verification | All required source facts now exist; enabled sessions only |
-| 9 | `CONTAIN` | Named chronology-critical shell operations, fail-closed denial, live before-write proof, accepted residuals | Uses the settled evidence-window inputs |
-| 10 | `GUIDE` | Mode/episode-bounded deterministic and reviewer nudges with dedupe/wake bounds | Builds on correct triggers and finding lifecycle |
-| 11 | `CONTEXT` | Existing change-only reassertion plus stage rules/done criteria | Supplies builder discipline without user restatement |
-| 12 | `CONTINUE` | Quiescent continuation inside declared stopping boundaries | Consumes gates, guidance, and context without owning them |
+| 8 | `STOP-UNIT` | Stopping-point schema, declaration, completion, pause records, and consumers | Creates the records STATE-VIS projects and CONTINUE consumes |
+| 9 | `STATE-VIS` | Pure nextAction projection, open-finding panel, full actor matrix and live UI verification | All required source facts now exist; enabled sessions only |
+| 10 | `CONTAIN` | Named chronology-critical shell operations, fail-closed denial, live before-write proof, accepted residuals | Uses the settled evidence-window inputs |
+| 11 | `GUIDE` | Mode/episode-bounded deterministic and reviewer nudges with dedupe/wake bounds | Builds on correct triggers and finding lifecycle |
+| 12 | `CONTEXT` | Existing change-only reassertion plus stage rules/done criteria | Supplies builder discipline without user restatement |
+| 13 | `CONTINUE` | Quiescent continuation inside declared stopping boundaries | Consumes gates, guidance, and context without owning them |
 
 There is no `GATE-AUTH` increment while current informed-parking semantics
 remain: R-GAT-7 ownership stays with `COMMANDS`. If the user later amends
@@ -380,12 +401,15 @@ live verification.
 | Unrelated-session report | Selected session's actor/findings unchanged. |
 | Enforce deterministic failure | Builder/fix; no grant; correction and fresh request required. |
 | Below-enforce deterministic pending | User/grant with failing IDs; builder correction remains a secondary action. |
-| Declared approval | User/grant for the declared approval, independently of reviewer failure. |
+| Declared approval | Clean declared approval after all declared reviews pass; reviewer denial uses only the separately eligible override with failing IDs. |
 | Reviewer-failure override | User/grant only for the eligible reviewer failure; never conflated with declared approval. |
 | Two simultaneous true states | Exactly one schema-valid primary action; all others remain secondary/reasons. |
 | Mute-only ordinary idle | None/wait; no user summon and no masking of higher-priority state. |
 | Stopping point with open major finding | Proposed builder/fix first; user review/commit only after explicit close/accept. |
 | Interrupted wake or failed delivery | Bounded supervisor retry; finding stays open; exhaustion escalates. |
+| Successful correction awaiting review | Zero redeliveries, wakes, or retries; one review determines same-ID resolution. |
+| Contract-only finding / instance restart | Worktree-scoped ID remains stable; no collision with any open finding. |
+| Incomplete-evidence proposed resolution | Finding stays open; zero continuation wakes; complete review or user close required. |
 | `NOT_REQUESTED` checkpoint | No gate evidence and no finding resolution. |
 | Delivered but unresolved finding | Builder/fix remains after ack and prompt admission. |
 | Supervisor evidence gap | No builder wake; supervisor repair/escalation. |
@@ -425,9 +449,11 @@ permission authority falsifies the read model, not merely its presentation.
    with mandatory disclosure.
 6. At the `CONTAIN` contract, choose the ordinary shell operations that must be
    contained and accept each residual explicitly.
-7. Confirm that findings resolve or supersede only by same-ID evidence or an
-   explicit user close, never by delivery or time expiry.
+7. Confirm that findings resolve or supersede only by complete-review same-ID
+   evidence or an explicit user close, never by delivery, time expiry, or an
+   incomplete-evidence proposed resolution.
 8. Accept the split/reordered sequence: `VIS-SLICE` only before dependencies,
    `IDENTITY` before full `STATE-VIS`, `EVIDENCE-WINDOW` before
-   `TRIGGER`/`CONTAIN`, no `GATE-AUTH` while informed parking remains, and
-   `STATE-VIS` claiming enabled sessions only.
+   `TRIGGER`/`CONTAIN`, `STOP-UNIT` before `STATE-VIS`/`CONTINUE`, no
+   `GATE-AUTH` while informed parking remains, and `STATE-VIS` claiming enabled
+   sessions only.
