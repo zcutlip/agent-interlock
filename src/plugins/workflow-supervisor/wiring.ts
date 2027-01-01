@@ -12,7 +12,7 @@ import { join } from "node:path"
 import { classifyShellCommand } from "./classify.ts"
 import { readInstance, readCurrent } from "./instances.ts"
 import { statePath, sha256Hex, canonicalize, appendLedgerEntry, ensureStateRoot, writeJsonAtomic } from "./state.ts"
-import { evaluateTransition, pathRoles } from "./transitions.ts"
+import { evaluateTransition, isSupervisorOwnedPath, pathRoles } from "./transitions.ts"
 import { isGrantSatisfied, recordGrant, USER_GRANT_SOURCE } from "./grants.ts"
 import { activeLocks, isLocked } from "./locks.ts"
 import type { EpisodeState } from "./routing.ts"
@@ -545,6 +545,7 @@ export async function isPathWritable(input: {
   // Locks are integrity, not scope policy: a locked file edited is
   // wrong in every mode (A29 — the lock's whole purpose).
   if (denied.denied) return { writable: false, reason: `locked:${denied.lockId}` }
+  if (isSupervisorOwnedPath(input.path)) return { writable: true }
   // A29 — scope denial is an enforce-only tooth. Below enforce the
   // informed machinery reports scope violations (incident + envelope
   // + steering); the fence never blocks. Permissive first: even

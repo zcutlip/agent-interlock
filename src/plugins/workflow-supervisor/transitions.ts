@@ -82,6 +82,26 @@ export function pathRoles(policy: PolicyBindings, path: string): string[] {  con
   return roles
 }
 
+// Supervisor-owned configuration is harness setup, not project work:
+// changing it during a stage (by the user or an external session) must not
+// appear as an unassigned scope violation. Policy and definitions stay
+// protected from agent edits by C6; this exemption only narrows stage scope.
+const SUPERVISOR_FILES = new Set([
+  ".opencode/opencode.json",
+  ".opencode/opencode.jsonc",
+  ".opencode/workflow.jsonc",
+])
+
+export function isSupervisorOwnedPath(path: string): boolean {
+  const normalized = path.replace(/\\/g, "/").replace(/^\.\//, "")
+  if (SUPERVISOR_FILES.has(normalized)) return true
+  return (
+    normalized.startsWith(".opencode/workflows/") ||
+    normalized.startsWith(".opencode/workflow-state/") ||
+    normalized.startsWith(".opencode/workflow-review/")
+  )
+}
+
 async function diskFiles(worktree: string, globs: string[]): Promise<string[]> {
   const found = new Set<string>()
   for (const glob of globs) {
@@ -230,8 +250,9 @@ export async function evaluateStageScope(input: {
   if (scopeEntry === undefined) return { pass: true, violations: [], changed: 0 }
   const entryFiles = await readEntryManifest(input.worktree, input.instanceId, record.stageEntrySnapshot as string)
   const changed = await changedSinceEntry(input.worktree, input.instanceId, entryFiles)
+  const projectChanged = changed.filter((file) => !isSupervisorOwnedPath(file.path))
   const violations: string[] = []
-  for (const file of changed) {
+  for (const file of projectChanged) {
     const roles = pathRoles(input.policy, file.path)
     if (roles.length === 0) {
       if (scopeEntry.unassigned !== "allow") violations.push(`${file.path}: unassigned (no path role)`)
@@ -240,7 +261,7 @@ export async function evaluateStageScope(input: {
     const writable = roles.some((role) => (scopeEntry.write as string[] | undefined)?.includes(role) === true)
     if (!writable) violations.push(`${file.path}: roles [${roles.join(", ")}] not writable in '${input.stage}'`)
   }
-  return { pass: violations.length === 0, violations, changed: changed.length }
+  return { pass: violations.length === 0, violations, changed: projectChanged.length }
 }
 
 export async function evaluateTransition(input: {
