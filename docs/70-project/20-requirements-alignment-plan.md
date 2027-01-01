@@ -10,11 +10,13 @@ Baseline: the review's recorded baseline at `5691cc0` was 453 passing tests,
 The documentation restructure and Interlock rename are complete before this
 plan; the implementation path `src/plugins/workflow-supervisor/` is retained.
 
-Sequencing note (2027-01-01): revision 2 of the [review interaction model](50-review-interaction-model.md)
-proposes only a small `VIS-SLICE` before `PERSIST`; durable findings, structured
-review output, quiescence inputs, and gate-authority reconciliation precede the
-full `STATE-VIS` read model. Stage context stays in `CONTEXT`, separate from
-`CONTINUE`. This order is not accepted until the user reviews the contract;
+Sequencing note (2027-01-01): revision 3 of the [review interaction model](50-review-interaction-model.md)
+proposes only a small `VIS-SLICE` before `PERSIST`; `REVIEWER`, `FINDINGS`,
+`IDENTITY`, and the required `EVIDENCE-WINDOW` slice then precede `TRIGGER` and
+full `STATE-VIS`. There is no `GATE-AUTH` while current informed-parking
+semantics remain, so R-GAT-7 ownership stays with `COMMANDS`. Stage context
+stays in `CONTEXT`, separate from `CONTINUE`; `STATE-VIS` claims enabled
+sessions only. This order is not accepted until the user reviews the contract;
 `PERSIST` remains the next full increment in the accepted table and no runtime
 work starts from the draft.
 

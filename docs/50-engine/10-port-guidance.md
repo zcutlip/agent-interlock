@@ -403,9 +403,9 @@ opening section; the porting notes here are reminders, not the contract.
   approval outside `enforce`.
 - Current behavior: deterministic failure below `enforce` parks for an
   informed user grant with the failing rule IDs; `enforce` denies. Locks are
-  never overridable, and R-GAT-7 calls reviewer-failure the only override. The
-  review interaction draft proposes removing the below-enforce parking grant;
-  until accepted, this note describes current behavior, not a settled target.
+  never overridable, and R-GAT-7 calls reviewer-failure the only override.
+  Revision 3 of the review interaction model preserves this informed-parking
+  split; removing it would be a separate explicit A32/A33 amendment.
 - Our `workflow` policy field names the workflow definition directly; the old
   `playbook` field is rejected, not aliased.
 - Our authority guards (`server-mode.ts`, `cli-guard.ts`) are implemented

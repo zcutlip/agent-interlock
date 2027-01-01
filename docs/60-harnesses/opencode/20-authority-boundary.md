@@ -149,13 +149,12 @@ a supervised project and denies commands that invoke the CLI:
   is operational exposure, not only a far-away threat: an eager agent
   can follow a documented bypass. How far the repair narrows it is an
   acceptance decision, not a claim of complete shell parsing.
-- **C6 residual — ordinary enforce-mode configuration-resolution failure.**
-  Protected policy, definition, and state writes now deny in every mode and
-  through the permission-hook failure path, so C6 is no longer wholly
-  unsatisfied. The remaining residual is the C6 contract rule-5 choice for an
-  ordinary non-protected edit/write when configuration resolution fails in
-  `enforce`; how that interacts with R-GAT-9 remains assigned to COMMANDS.
-  Do not describe the completed protected-path implementation as absent.
+- **C6 protected-path denial is implemented.** Policy, definition, and state
+  writes deny in every mode and through the permission-hook failure path. The
+  remaining R-GAT-9 residual is the C6 contract rule-5 choice for an ordinary
+  non-protected edit/write when configuration resolution fails in `enforce`;
+  that residual belongs to COMMANDS and does not reopen the completed
+  protected-path implementation.
 - **CLI-denial incidents are best effort.** The incident append has an
   empty rejection handler: a denial does not guarantee an incident
   exists. An unrecorded denied command is a visibility failure, not

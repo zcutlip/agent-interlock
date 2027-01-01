@@ -1,6 +1,6 @@
 # Review interaction model
 
-Status: **draft revision 2 for user review**, following the independent design
+Status: **draft revision 3 for user review**, following the independent design
 audit in `docs/80-records/review-interaction-model-design-audit.md`. No runtime
 behavior is changed by this document. Every model, default, stopping rule, and
 sequence choice below remains proposed until the user accepts it.
@@ -84,15 +84,15 @@ existing settlement, delivery, or gate/review separation as absent.
   feed.
 - Clean transitions with no declared approval auto-advance. Declared approvals
   wait for the user even when clean.
-- **A failed deterministic rule requires builder correction and a fresh
-  request.** It is not presented as user-grantable. A declared-approval wait and
-  the specifically permitted reviewer-failure override are different cases.
-- The current format deliberately parks a below-enforce deterministic failure
-  for an informed user grant, while R-GAT-7 says failed deterministic rules are
-  never overridden. Whether that parking grant is distinct from an override is a
-  specification ambiguity to reconcile in `GATE-AUTH`. This draft proposes
-  removing that path; retaining any below-enforce deterministic exception is an
-  explicit user decision, not an assumption.
+- Below `enforce`, a deterministic failure parks with its failing rule IDs for
+  an informed user grant. In `enforce`, it denies and requires builder
+  correction and a fresh request. Locks are never overridable.
+- A declared-approval wait is a user grant even when clean. A denial for
+  reviewer failure alone is the only **override**. Informed parking below
+  `enforce` is deliberately a different mechanism from that override, settled
+  by A32/A33; this draft preserves it rather than treating it as a correctness
+  defect. Removing it would require an explicit user amendment and a fresh
+  locked-suite gate.
 - Reviewer `CONCERNS` or `INSUFFICIENT_EVIDENCE` is not an override invitation:
   correct the work or evidence and re-request.
 
@@ -125,9 +125,11 @@ signal. The currently known undelivered permission-event path produces
 
 A quiescence deadline produces `quiescence_timeout`, records the outstanding
 signals and missing evidence, and launches **no review**. This is distinct from
-a reviewer timeout after launch. An explicit user `/interlock-review` may still
-ask for an incomplete-evidence review, but its assignment and report must name
-that incompleteness and it cannot automatically advance a gate.
+a reviewer timeout after launch. In an enabled session, an explicit user
+`/interlock-review` may still ask for an incomplete-evidence review, but its
+assignment and report must name that incompleteness and it cannot automatically
+advance a gate. Off/manual explicit review remains `COMMANDS` work; this draft
+does not claim that path is available everywhere.
 
 Before `TRIGGER` may lock its implementation contract, live host probes must
 establish which child, command, tool, permission, and evidence-result signals
@@ -141,8 +143,11 @@ A checkpoint has independent dimensions:
 
 - **Origin:** `execution`, `explicit`, or `transition`; execution reviews also
   carry turn shape (`ordinary`, `no-op`, `chore`, `unknown`).
-- **Outcome:** clean, concerns, insufficient, supports, failed, or unknown,
-  with structured finding IDs and severity when available.
+- **Outcome:** the raw R-REP verdict is retained: `SUPPORTS_TRANSITION`,
+  `CONCERNS`, `INSUFFICIENT_EVIDENCE`, or `NOT_REQUESTED`, alongside supervisor
+  `failed` and `unknown` states. The display projection maps these to supports,
+  concerns, insufficient, not_requested, failed, and unknown respectively.
+  `NOT_REQUESTED` is incidental, is not gate evidence, and resolves no finding.
 - **Scope:** observed session plus worktree. Another session's report never
   changes this session's actionable state.
 - **Ownership:** builder correction, supervisor evidence/capture correction,
@@ -159,29 +164,55 @@ Consequences:
 - A supervisor evidence gap is not a builder finding and never wakes the builder
   to attempt an impossible correction.
 
-## Durable finding lifecycle
+## Finding identity and durable lifecycle
 
 Blocking and major findings, and explicit requested questions, have durable
 records. Minor findings remain report-only and do not hold open actionable
 state.
 
-A finding record contains at least:
+### Identity allocation and matching
 
-- stable finding ID, origin checkpoint, observed session, and owner;
-- current evidence and severity;
-- lifecycle: `open`, `resolved`, or `superseded`;
-- delivery state: `undelivered`, `accepted`, `wake_held`, or `wake_sent`;
-- resolution evidence or the explicit user close decision.
+- The supervisor, not the reviewer, allocates each finding ID from a durable
+  per-instance sequence (for example `f-0007`) when the structured report first
+  arrives. A checkpoint ID is not a finding ID.
+- Every later reviewer envelope includes the open findings for that session:
+  ID, original evidence, severity, owner, and delivery state. The reviewer must
+  use those IDs for `repeats` and `resolutions`.
+- A resolution is structured data: `{ findingId, evidence }`. It is valid only
+  for an open ID and names the current evidence that proves the fix. A reviewer
+  may resolve some findings and leave others open.
+- An uncertain match stays open. The supervisor never merges, resolves, or
+  supersedes findings by prose similarity. A genuinely new issue receives a new
+  supervisor-issued ID.
+- A finding closes only by same-ID resolution evidence or an explicit user close
+  recorded with its source. Delivery, prompt admission, a failed review, and
+  time expiry close nothing.
 
-Delivery acknowledgement proves host acceptance only. It does not resolve the
-finding. Prompt admission does not clear it. Re-arm expiry stops an automatic
-re-arm attempt; it never resolves or expires the finding.
+### Delivery and correction recovery
 
-A later structured review may resolve a finding only by naming the same finding
-ID and the evidence that it is fixed. It may resolve some findings and leave
-others open; there is no wholesale replacement by the newest review. A finding
-is superseded only by newer evidence for the same identity or by an explicit
-user close. No time-only expiry is proposed.
+A finding record contains its identity, owner, current evidence, lifecycle
+(`open`, `resolved`, `superseded`, or user-closed), delivery/execution state,
+and resolution evidence. Delivery and execution states are explicit:
+
+- `undelivered` — no accepted delivery yet;
+- `accepted` — the host accepted a message, with no correction proven;
+- `wake_held` — an automatic wake is waiting for folder quiescence;
+- `wake_sent` — a wake was sent, with no execution observed yet;
+- `correction_running` — a correction execution started;
+- `delivery_failed` or `wake_interrupted` — sending or correction failed before
+  same-ID resolution;
+- `escalated` — the bounded automatic recovery budget is exhausted.
+
+Accepted, wake-sent, and correction-running findings remain open. An execution
+that ends without same-ID resolution becomes `wake_interrupted` (or remains
+open with a recorded correction failure); it is never treated as fixed.
+
+Automatic reviewer, capture, and delivery/wake retries each use a bounded
+budget, with a reference default of **three automatic attempts per incident**.
+Exhaustion records `escalated` and stops automatic retries. A user retry starts
+a new explicitly authorized budget for that incident; unrelated new reports do
+not reset it. These recovery budgets are separate from the existing steering
+repeat budget.
 
 ## Next-action read model
 
@@ -194,41 +225,71 @@ stores source facts, not next-action answers.
   "actor": "user | builder | supervisor | none",
   "kind": "wait | fix | grant | review_commit | retry | continue | configure",
   "summary": "one plain-language sentence",
-  "reasons": ["stable rule/finding/wait IDs"],
+  "reasons": ["all matching rule/finding/wait IDs"],
   "checkpointId": "optional",
   "requestId": "optional",
   "userCommand": "optional literal user command",
-  "automaticAction": "optional supervisor delivery/wake/retry description"
+  "automaticAction": "optional supervisor delivery/wake/retry description",
+  "secondaryActions": [
+    { "actor": "user | builder | supervisor | none", "kind": "wait | fix | grant | review_commit | retry | continue | configure", "summary": "other currently valid action" }
+  ]
 }
 ```
 
-### Actor matrix
+There is exactly one **primary** actor/kind. Other true states remain visible in
+`reasons` and `secondaryActions`; the projection never claims that only one
+actor could legitimately act.
 
-| Source state | Actor / kind | Required behavior |
+### Deterministic selection and actor matrix
+
+Primary selection uses this order: configuration failure → observed user-input
+wait → gate decision → supervisor evidence gap → failed/interrupted correction
+delivery → undelivered or held builder finding → accepted/running builder
+finding → quiescence/helper wait → reviewer/stale/abandoned-claim recovery →
+reached stopping point → declared continuation → ordinary idle.
+
+| Source state | Primary actor / kind | Required behavior |
 | --- | --- | --- |
 | Configuration failure | user / configure | Show the exact failure; no automatic review. |
 | Observed user-input wait | user / wait | Name the wait; do not render reviewing. |
-| Helper/evidence outstanding or quiescence unknown | supervisor / wait | No reviewer launch; show outstanding signals. |
-| Quiescence timeout | supervisor / retry | Record wait failure; no hollow review; escalate repeated stalls. |
-| Deterministic gate failure | builder / fix | Correct and re-request; no user grant suggestion. |
+| Enforce deterministic denial | builder / fix | Correct and re-request; no grant. |
+| Below-enforce deterministic pending | user / grant | Show failing IDs and informed-grant command; builder correction is a secondary action. |
 | Clean declared-approval gate | user / grant | Show results and exact approval command. |
-| Permitted reviewer-failure override | user / grant or retry | Name the failing reviewer rule and allowed override only. |
-| Review denial / insufficient evidence | owner / fix | Builder correction or supervisor evidence repair; no blind grant. |
+| Permitted reviewer-failure override | user / grant | Name the eligible override; supervisor retry is secondary. |
+| Builder-owned review denial | builder / fix | Correct and re-request; no blind grant. |
+| Supervisor evidence gap | supervisor / fix | Capture/repair or escalate; never wake builder for impossible evidence. |
+| Delivery failure or interrupted wake | supervisor / retry | Redeliver/wake within budget; finding stays open. |
 | Open builder finding, undelivered | supervisor / wait | Deliver/wake automatically; no user courier prompt. |
-| Open builder finding, accepted or wake sent | builder / fix | Finding remains open until same-ID resolution. |
 | Wake held for folder activity | supervisor / wait | Show hold reason; release mechanically. |
-| Open supervisor evidence gap | supervisor / fix | Capture/repair or escalate; never wake builder for impossible evidence. |
-| Reviewer launch/timeout/parse failure | supervisor / retry | Retain prior findings; show failure separately. |
-| Stale review | supervisor / retry | Mark stale and re-review the current tree when required. |
+| Accepted or correction-running finding | builder / fix | Remains open until same-ID resolution. |
+| Recovery budget exhausted | user / wait | Escalation names the stalled finding/incident; automatic retries stop. |
+| Helper/evidence outstanding or quiescence unknown | supervisor / wait | No reviewer launch; show outstanding signals. |
+| Quiescence timeout | supervisor / retry | No hollow review; retry only within its bound, then escalate. |
+| Reviewer launch/timeout/parse failure | supervisor / retry | Retain findings; bounded retry, then escalate. |
+| Stale review | supervisor / retry | IDENTITY marks stale; re-review current tree within budget. |
 | Abandoned checkpoint claim | supervisor / retry | Recover or mark failed exactly once; no duplicate reviewer. |
-| Durable stopping point reached | user / review_commit | Show completed unit and evidence; no continuation across it. |
-| Collab, mute, or user-driven stage | user / wait | Automatic guidance/continuation stays suppressed. |
+| Durable stopping point reached | user / review_commit | Show completed unit; continuation cannot cross it. |
 | Declared next work, no stopping point | builder / continue | Continue only after granted transition and quiescence. |
 | No declared next work | none / wait | Do not invent a batch or prompt for one by default. |
 
+A reached stopping point with open blocking/major findings creates the one
+intentional precedence decision for the user. **Proposed default:** open findings
+outrank review/commit, so the builder fixes first; the user may explicitly close
+or accept the disclosed findings and then review/commit. The alternative — user
+review/commit with findings disclosed before fixes — must be a deliberate
+choice, not an accidental consequence of row order.
+
+Collab, mute, and user-driven stages are modifiers, not automatic user summons:
+
+- they suppress guidance and continuation only where those modes authorize it;
+- they never mask a higher-priority configuration, gate, finding, or failure
+  state;
+- collab/user-driven idle may show `user / wait` because the user is driving;
+- mute-only ordinary idle is `none / wait`.
+
 The footer carries a compressed form. The panel leads with this projection,
 then open findings, gate details, the latest requested answer, delivery/wait
-state, and clearly labeled recent activity.
+state, secondary actions, and clearly labeled recent activity.
 
 ## Transition, turn review, and continuation ordering
 
@@ -277,25 +338,35 @@ to start until this interaction contract is accepted.
 | --- | --- | --- | --- |
 | 1 | `VIS-SLICE` | Session-filter the panel report; show existing instance/gate/wait facts; no retention or nextAction | Small read-only presentation slice using current records |
 | 2 | `PERSIST` | Existing checkpoint durability, claims, wait/defer source facts, evidence-last and abandoned-claim recovery | Durability only; persists no derived nextAction |
-| 3 | `REVIEWER` | Structured envelope/report, finding IDs/severity, typed failures | Supplies reliable review outcomes |
-| 4 | `FINDINGS` | Durable open/resolved/superseded lifecycle, ownership, delivery state, same-ID resolution | Supplies actionable state without prose guessing |
-| 5 | `TRIGGER` | Host-probed quiescence, no-op policy, honest wait/timeout states, gate-turn suppression | Supplies launch and wait inputs |
-| 6 | `GATE-AUTH` | Reconcile deterministic failure, declared approval, and reviewer-only override semantics | Makes the actor matrix true in code |
-| 7 | `STATE-VIS` | Pure nextAction projection, open-finding panel, full actor matrix and live UI verification | All required source facts now exist |
-| 8 | `CONTAIN` | Named chronology-critical shell operations, fail-closed denial, live before-write proof, accepted residuals | Prevention is proven separately from guidance |
-| 9 | `GUIDE` | Mode/episode-bounded deterministic and reviewer nudges with dedupe/wake bounds | Builds on correct triggers and finding lifecycle |
-| 10 | `CONTEXT` | Existing change-only reassertion plus stage rules/done criteria | Supplies builder discipline without user restatement |
-| 11 | `CONTINUE` | Quiescent continuation inside declared stopping boundaries | Consumes gates, guidance, and context without owning them |
+| 3 | `REVIEWER` | Structured envelope/report, supervisor-issued finding IDs/severity, typed failures, open-ID resolutions | Supplies reliable outcomes and identity inputs |
+| 4 | `FINDINGS` | Durable open/resolved/superseded lifecycle, ownership, delivery/execution recovery and budgets | Supplies actionable state without prose guessing |
+| 5 | `IDENTITY` | Existing question/attempt/earlier identity work plus stale marking | Required before STATE-VIS can project stale reviews |
+| 6 | `EVIDENCE-WINDOW` | Required turn-window and completeness slice, including unobserved-path inputs for containment | Required before TRIGGER can call evidence complete |
+| 7 | `TRIGGER` | Host-probed quiescence, no-op policy, honest wait/timeout states, gate-turn suppression | Consumes durable findings and complete evidence windows |
+| 8 | `STATE-VIS` | Pure nextAction projection, open-finding panel, full actor matrix and live UI verification | All required source facts now exist; enabled sessions only |
+| 9 | `CONTAIN` | Named chronology-critical shell operations, fail-closed denial, live before-write proof, accepted residuals | Uses the settled evidence-window inputs |
+| 10 | `GUIDE` | Mode/episode-bounded deterministic and reviewer nudges with dedupe/wake bounds | Builds on correct triggers and finding lifecycle |
+| 11 | `CONTEXT` | Existing change-only reassertion plus stage rules/done criteria | Supplies builder discipline without user restatement |
+| 12 | `CONTINUE` | Quiescent continuation inside declared stopping boundaries | Consumes gates, guidance, and context without owning them |
 
-The remaining `EVIDENCE`, `IDENTITY`, `COMMANDS`, `INTERCHANGE`, `PACKAGE`, and
-`INSTALLER` items retain their requirement ownership. Dependencies may reorder
-them after contract review; unrelated work is never bundled.
+There is no `GATE-AUTH` increment while current informed-parking semantics
+remain: R-GAT-7 ownership stays with `COMMANDS`. If the user later amends
+A32/A33, that amendment becomes its own recorded, gated increment with the
+locked `wiring.test.ts` reopened and a fresh gate run.
+
+The remaining `EVIDENCE` work outside `EVIDENCE-WINDOW`, `COMMANDS`,
+`INTERCHANGE`, `PACKAGE`, and `INSTALLER` items retain their requirement
+ownership. `STATE-VIS` promises its full projection only for enabled sessions;
+off/manual explicit review remains `COMMANDS` and must render unavailable
+rather than implied working. Dependencies may reorder remaining items after
+contract review; unrelated work is never bundled.
 
 ## Falsifiable acceptance matrix
 
-Every case asserts durable state, reviewer-launch count, wake count, actor/kind,
-and where relevant whether the write occurred. Fixtures are required; the listed
-host seams also require live verification.
+Every case asserts durable state, reviewer-launch count, wake count, retry and
+escalation counts, primary and secondary actor/kind, and where relevant whether
+the write occurred. Fixtures are required; the listed host seams also require
+live verification.
 
 | Case | Required result |
 | --- | --- |
@@ -307,8 +378,15 @@ host seams also require live verification.
 | No-op-origin major finding | Finding is open and actionable despite incidental origin. |
 | Minor-only or clean incidental review | No open actionable finding and no displacement. |
 | Unrelated-session report | Selected session's actor/findings unchanged. |
-| Deterministic gate failure | Builder/fix; no grant command; correction and fresh request required. |
-| Declared approval versus reviewer-failure override | User/grant only for the declared eligible case. |
+| Enforce deterministic failure | Builder/fix; no grant; correction and fresh request required. |
+| Below-enforce deterministic pending | User/grant with failing IDs; builder correction remains a secondary action. |
+| Declared approval | User/grant for the declared approval, independently of reviewer failure. |
+| Reviewer-failure override | User/grant only for the eligible reviewer failure; never conflated with declared approval. |
+| Two simultaneous true states | Exactly one schema-valid primary action; all others remain secondary/reasons. |
+| Mute-only ordinary idle | None/wait; no user summon and no masking of higher-priority state. |
+| Stopping point with open major finding | Proposed builder/fix first; user review/commit only after explicit close/accept. |
+| Interrupted wake or failed delivery | Bounded supervisor retry; finding stays open; exhaustion escalates. |
+| `NOT_REQUESTED` checkpoint | No gate evidence and no finding resolution. |
 | Delivered but unresolved finding | Builder/fix remains after ack and prompt admission. |
 | Supervisor evidence gap | No builder wake; supervisor repair/escalation. |
 | Reload during wait/open finding/held wake | Source state recovers once; no duplicate review or wake. |
@@ -328,9 +406,8 @@ permission authority falsifies the read model, not merely its presentation.
 ## Decisions for the user review
 
 1. Accept the three-lane model as the governing interaction contract.
-2. Confirm that deterministic failures always require correction and a fresh
-   request, or explicitly retain the current below-enforce informed-grant path
-   and reconcile its wording with R-GAT-7's no-override rule.
+2. Preserve the settled below-enforce informed-parking behavior, or explicitly
+   amend A32/A33 through a recorded, gated change with the locked suite reopened.
 3. Choose the no-op policy:
    - **Recommended:** retain bounded claims-only reviews, with incidental origin
      but outcome-based actionability; no semantic claim detector is required.
@@ -340,7 +417,9 @@ permission authority falsifies the read model, not merely its presentation.
      needs its own design before `TRIGGER` can lock.
 4. Define the stopping unit: declared batch with completion record, terminal
    stage/instance only, or another explicit record; decide later whether
-   continuation may cross it.
+   continuation may cross it. At that boundary with major findings open, choose
+   builder-fix-first (the proposed default) or user review/commit with findings
+   disclosed.
 5. Confirm that automatic quiescence timeout always parks without review, and
    whether explicit user-requested incomplete-evidence reviews remain allowed
    with mandatory disclosure.
@@ -348,5 +427,7 @@ permission authority falsifies the read model, not merely its presentation.
    contained and accept each residual explicitly.
 7. Confirm that findings resolve or supersede only by same-ID evidence or an
    explicit user close, never by delivery or time expiry.
-8. Accept the split/reordered sequence, including `VIS-SLICE` as the only
-   visibility work permitted before its durable/structured dependencies exist.
+8. Accept the split/reordered sequence: `VIS-SLICE` only before dependencies,
+   `IDENTITY` before full `STATE-VIS`, `EVIDENCE-WINDOW` before
+   `TRIGGER`/`CONTAIN`, no `GATE-AUTH` while informed parking remains, and
+   `STATE-VIS` claiming enabled sessions only.
