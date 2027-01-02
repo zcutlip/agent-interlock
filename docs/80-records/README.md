@@ -61,6 +61,8 @@ files now live in this folder.
 | [C6 implementation gate](c6-implementation-gate.md) | Two-round implementation gate verdict and C6 delivery record. |
 | [OBS-ISO RED gate](obs-iso-red-gate.md) | Three-round RED gate verdicts and lock record for OBS-ISO. |
 | [OBS-ISO implementation gate](obs-iso-implementation-gate.md) | Implementation gate verdict and OBS-ISO delivery record. |
+| [VIS-SLICE RED gate](vis-slice-red-gate.md) | Two-round RED gate verdicts and locked-suite hash for session/panel visibility. |
+| [VIS-SLICE implementation gate](vis-slice-implementation-gate.md) | SUPPORTS_TRANSITION implementation verdict and live RPC/TUI evidence for VIS-SLICE. |
 
 ## Superseded suites
 
