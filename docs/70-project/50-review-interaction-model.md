@@ -1,9 +1,9 @@
 # Review interaction model
 
-Status: **draft revision 4 for user review**, following the independent design
-audit in `docs/80-records/review-interaction-model-design-audit.md`. No runtime
-behavior is changed by this document. Every model, default, stopping rule, and
-sequence choice below remains proposed until the user accepts it.
+Status: **accepted interaction contract**, revision 4 (2027-01-01), following
+the independent design audit in `docs/80-records/review-interaction-model-design-audit.md`.
+The choices below are accepted project posture; changes require a recorded
+amendment. `VIS-SLICE` is the active first increment.
 
 ## Purpose
 
@@ -286,12 +286,11 @@ reached stopping point → declared continuation → ordinary idle.
 | Declared next work, no stopping point | builder / continue | Continue only after granted transition and quiescence. |
 | No declared next work | none / wait | Do not invent a batch or prompt for one by default. |
 
-A reached stopping point with open blocking/major findings creates the one
-intentional precedence decision for the user. **Proposed default:** open findings
-outrank review/commit, so the builder fixes first; the user may explicitly close
-or accept the disclosed findings and then review/commit. The alternative — user
-review/commit with findings disclosed before fixes — must be a deliberate
-choice, not an accidental consequence of row order.
+A reached stopping point with open blocking/major findings uses the recorded
+default: open findings outrank review/commit, so the builder fixes first; the
+user may explicitly close or accept the disclosed findings and then review/commit.
+User review/commit with findings disclosed before fixes is a deliberate override,
+not an accidental consequence of row order.
 
 Collab, mute, and user-driven stages are modifiers, not automatic user summons:
 
@@ -333,7 +332,7 @@ explicit stopping-point record:
 - a user-declared batch with an ID, done criteria, and completion record; or
 - an explicit user pause/stop command.
 
-The proposed working posture is user review/commit at a declared batch boundary,
+The working posture is user review/commit at a declared batch boundary,
 with stage-level continuation inside that boundary. Continuation beyond the
 boundary is a separate later choice. Until such a boundary is declared, the
 system must say ordinary idle or declared continuation, not invent
@@ -348,11 +347,11 @@ allowed roles, done criteria, and transition-request instructions, plus its
 existing change-only reassertion ownership. `CONTINUE` consumes that context;
 it does not duplicate it.
 
-## Proposed increment sequence
+## Increment sequence
 
 Each implementation item gets its own contract, RED suite, registered-reviewer
-gate, lock, implementation, and implementation gate. No item below is approved
-to start until this interaction contract is accepted.
+gate, lock, implementation, and implementation gate. Items proceed in the
+accepted order below.
 
 | Order | Increment | Scope | Why it can gate independently |
 | --- | --- | --- | --- |
@@ -427,9 +426,11 @@ in duplicate gate/turn reviews, correction wakes, or minor/noise findings. A
 state-matrix case whose actor differs from actual transition, delivery, or
 permission authority falsifies the read model, not merely its presentation.
 
-## Decisions for the user review
+## Recorded decisions
 
-1. Accept the three-lane model as the governing interaction contract.
+These choices are accepted; the alternatives noted below require an amendment.
+
+1. The three-lane model is the governing interaction contract.
 2. Preserve the settled below-enforce informed-parking behavior, or explicitly
    amend A32/A33 through a recorded, gated change with the locked suite reopened.
 3. Choose the no-op policy:

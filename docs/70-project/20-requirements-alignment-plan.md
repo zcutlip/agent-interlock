@@ -11,14 +11,13 @@ The documentation restructure and Interlock rename are complete before this
 plan; the implementation path `src/plugins/workflow-supervisor/` is retained.
 
 Sequencing note (2027-01-01): revision 4 of the [review interaction model](50-review-interaction-model.md)
-proposes only a small `VIS-SLICE` before `PERSIST`; `REVIEWER`, `FINDINGS`,
-`IDENTITY`, and the required `EVIDENCE-WINDOW` slice then precede `TRIGGER`;
+is accepted. `VIS-SLICE` is complete (RED gate and implementation gate both
+SUPPORTS_TRANSITION); `PERSIST` is next. Then `REVIEWER`, `FINDINGS`,
+`IDENTITY`, and the required `EVIDENCE-WINDOW` slice precede `TRIGGER`;
 `STOP-UNIT` owns stopping-point records before full `STATE-VIS` and `CONTINUE`.
 There is no `GATE-AUTH` while current informed-parking semantics remain, so
 R-GAT-7 ownership stays with `COMMANDS`. Stage context stays in `CONTEXT`,
-separate from `CONTINUE`; `STATE-VIS` claims enabled sessions only. This order is not accepted until the user reviews the contract;
-`PERSIST` remains the next full increment in the accepted table and no runtime
-work starts from the draft.
+separate from `CONTINUE`; `STATE-VIS` claims enabled sessions only.
 
 ## Status vocabulary
 
@@ -186,6 +185,9 @@ run.
 
 ## Increment contracts and boundaries
 
+- `VIS-SLICE` is defined in [the VIS-SLICE contract](60-vis-slice-panel-state.md).
+  It is a read-only session-filter/panel slice and may not absorb retention,
+  `nextAction`, scheduling, or durability work.
 - `C6` is defined in [the C6 contract](30-c6-policy-state-denial.md). It is the
   only implementation increment that may begin before a new contract is
   written; `ALIGN` is documentation-only.
