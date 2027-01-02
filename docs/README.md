@@ -22,7 +22,7 @@ layer for coding-agent workflows. The implementation is in progress; the root
 - **Project** ([`70-project/`](70-project/README.md)) holds planning,
   requirements alignment, the C6, OBS-ISO, and VIS-SLICE increment contracts,
   the accepted review interaction model, and the packaging plan. Planning notes do not
-  specify runtime behavior; active increment contracts do.
+  specify runtime behavior; the increment contracts do.
 - **Records** ([`80-records/`](80-records/README.md)) preserve historical
   contracts, audits, gate verdicts, and decision records. They are evidence of
   how the project got here, not current specification.

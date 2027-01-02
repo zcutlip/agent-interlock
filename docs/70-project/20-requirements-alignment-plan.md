@@ -11,10 +11,14 @@ The documentation restructure and Interlock rename are complete before this
 plan; the implementation path `src/plugins/workflow-supervisor/` is retained.
 
 Sequencing note (2027-01-01): revision 4 of the [review interaction model](50-review-interaction-model.md)
-is accepted. `VIS-SLICE` is complete (RED gate and implementation gate both
-SUPPORTS_TRANSITION); `PERSIST` is next. Then `REVIEWER`, `FINDINGS`,
-`IDENTITY`, and the required `EVIDENCE-WINDOW` slice precede `TRIGGER`;
-`STOP-UNIT` owns stopping-point records before full `STATE-VIS` and `CONTINUE`.
+is accepted. **Priority: reach the first dogfooding-capable milestone in filament
+as soon as possible.** That milestone is complete `STATE-VIS`, reached through
+`PERSIST` → `REVIEWER` → `FINDINGS` → `IDENTITY` → `EVIDENCE-WINDOW` →
+`TRIGGER` → `STOP-UNIT` → `STATE-VIS`. `VIS-SLICE` is complete (RED gate and
+implementation gate both SUPPORTS_TRANSITION); `PERSIST` is next. Until the
+milestone, defer remaining `EVIDENCE` work, `COMMANDS`, `INTERCHANGE`, `PACKAGE`,
+and `INSTALLER`; `CONTAIN` waits until `enforce` is actually used. `GUIDE`,
+`CONTEXT`, and `CONTINUE` follow the dogfooding milestone before unrelated work.
 There is no `GATE-AUTH` while current informed-parking semantics remain, so
 R-GAT-7 ownership stays with `COMMANDS`. Stage context stays in `CONTEXT`,
 separate from `CONTINUE`; `STATE-VIS` claims enabled sessions only.

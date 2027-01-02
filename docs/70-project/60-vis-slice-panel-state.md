@@ -1,7 +1,9 @@
 # VIS-SLICE panel and session visibility contract
 
-Status: active increment contract, accepted under revision 4 of the
-[review interaction model](50-review-interaction-model.md). This is the small
+Status: complete increment contract (RED and implementation gates both
+SUPPORTS_TRANSITION; [gate records](../80-records/vis-slice-implementation-gate.md)),
+accepted under revision 4 of the
+[review interaction model](50-review-interaction-model.md). This was the small
 read-only visibility slice permitted before `PERSIST`; it is not the full
 `STATE-VIS` increment.
 

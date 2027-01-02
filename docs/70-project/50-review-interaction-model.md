@@ -3,7 +3,7 @@
 Status: **accepted interaction contract**, revision 4 (2027-01-01), following
 the independent design audit in `docs/80-records/review-interaction-model-design-audit.md`.
 The choices below are accepted project posture; changes require a recorded
-amendment. `VIS-SLICE` is the active first increment.
+amendment. `VIS-SLICE` is complete; `PERSIST` is next.
 
 ## Purpose
 
