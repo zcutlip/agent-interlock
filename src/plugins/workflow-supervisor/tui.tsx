@@ -4,6 +4,7 @@ import { appendFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
 import { WorkflowSupervisorRpc } from "./rpc.ts"
+import { panelStatusLines } from "./panel.ts"
 
 // TUI visibility for Interlock.
 //
@@ -256,6 +257,7 @@ export default Plugin.define({
         ],
       }))
       if (!sessionID) return <text fg={base}>No session selected.</text>
+      const badge = badges[sessionID]
       const entry = details[sessionID]
       if (entry === undefined) {
         void refreshDetail(sessionID)
@@ -277,6 +279,12 @@ export default Plugin.define({
           `- **Mode:** ${state.mode ?? "advisory"} · **Episode:** ${state.episodeMode ?? "delegate"}`,
           `- **Contract:** ${state.contractPath ?? "unavailable"}`,
           `- **Steering:** ${state.attempts ?? 0}/${state.limit ?? 3}${state.hasUnresolved ? " · unresolved findings" : " · no unresolved findings"}`,
+          ...panelStatusLines({
+            stage: badge?.stage,
+            gate: badge?.gate,
+            reviewing: badge?.reviewing,
+            blockedOn: badge?.blockedOn,
+          }),
           "- **Keys:** esc/q closes",
         ].join("\n"),
       ]

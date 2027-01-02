@@ -117,7 +117,7 @@ export interface CheckpointSummary {
  * index plus each checkpoint's own record; the verdict is read from the
  * checkpoint's report when one exists, so it is null for failed checkpoints.
  */
-export async function listCheckpoints(worktree: string, limit = 10): Promise<CheckpointSummary[]> {
+export async function listCheckpoints(worktree: string, limit = 10, sessionID?: string): Promise<CheckpointSummary[]> {
   const root = join(worktree, ".opencode", "workflow-state")
   let raw: string
   try {
@@ -140,8 +140,7 @@ export async function listCheckpoints(worktree: string, limit = 10): Promise<Che
     }
   }
 
-  const summaries: CheckpointSummary[] = []
-  for (const { id, status } of entries.slice(-limit)) {
+  const readSummary = async ({ id, status }: { id: string; status: string }): Promise<CheckpointSummary | null> => {
     const directory = join(root, "checkpoints", id)
     let record: any = {}
     let time: number | null = null
@@ -152,13 +151,14 @@ export async function listCheckpoints(worktree: string, limit = 10): Promise<Che
     } catch {
       record = {}
     }
+    if (sessionID !== undefined && record.observedSessionID !== sessionID) return null
     let verdict: string | null = null
     try {
       verdict = verdictOf(await readFile(join(directory, "report.md"), "utf8"))
     } catch {
       verdict = null
     }
-    summaries.push({
+    return {
       id,
       status: typeof record.status === "string" ? record.status : status,
       verdict,
@@ -166,9 +166,49 @@ export async function listCheckpoints(worktree: string, limit = 10): Promise<Che
       requestedMode: typeof record.requestedMode === "string" ? record.requestedMode : null,
       effectiveMode: typeof record.effectiveMode === "string" ? record.effectiveMode : null,
       time,
-    })
+    }
+  }
+
+  const summaries: CheckpointSummary[] = []
+  if (sessionID !== undefined) {
+    // A session limit applies after filtering: an older matching checkpoint
+    // still counts when unrelated sessions own the newest ledger entries.
+    for (let index = entries.length - 1; index >= 0 && summaries.length < limit; index -= 1) {
+      const summary = await readSummary(entries[index])
+      if (summary !== null) summaries.unshift(summary)
+    }
+    return summaries
+  }
+
+  for (const entry of entries.slice(-limit)) {
+    const summary = await readSummary(entry)
+    if (summary !== null) summaries.push(summary)
   }
   return summaries
+}
+
+/** Session-scoped checkpoints plus the newest completed report for that session. */
+export async function sessionCheckpointView(input: {
+  worktree: string
+  sessionID: string
+  limit?: number
+}): Promise<{
+  checkpoints: CheckpointSummary[]
+  latestReport: { path: string; text: string; truncated: boolean } | null
+}> {
+  const checkpoints = await listCheckpoints(input.worktree, input.limit ?? 10, input.sessionID)
+  let latestReport: { path: string; text: string; truncated: boolean } | null = null
+  for (let index = checkpoints.length - 1; index >= 0; index -= 1) {
+    const summary = checkpoints[index]
+    if (summary.status !== "completed") continue
+    const path = join(input.worktree, ".opencode", "workflow-state", "checkpoints", summary.id, "report.md")
+    const report = await readReportText(path)
+    if (report) {
+      latestReport = { path, ...report }
+      break
+    }
+  }
+  return { checkpoints, latestReport }
 }
 
 export interface SessionReview {

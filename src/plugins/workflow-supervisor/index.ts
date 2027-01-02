@@ -45,8 +45,7 @@ import { judgeReviewReport } from "./review.ts"
 import {
   buildSupervisionState,
   latestSessionReview,
-  listCheckpoints,
-  readReportText,
+  sessionCheckpointView,
   SteeringLog,
   supervisionBadgeFromPolicy,
 } from "./supervision.ts"
@@ -144,21 +143,10 @@ export default Plugin.define({
           const resolved = await resolveForSession(sessionID)
           if (!resolved) return { active: false }
           const directory = resolved.worktree
-          const [deliveries, checkpoints] = await Promise.all([
+          const [deliveries, view] = await Promise.all([
             new SteeringLog(directory).list(sessionID),
-            listCheckpoints(directory, 10),
+            sessionCheckpointView({ worktree: directory, sessionID, limit: 10 }),
           ])
-          let latestReport: { path: string; text: string; truncated: boolean } | null = null
-          for (let index = checkpoints.length - 1; index >= 0; index -= 1) {
-            const summary = checkpoints[index]
-            if (summary.status !== "completed") continue
-            const path = join(directory, ".opencode", "workflow-state", "checkpoints", summary.id, "report.md")
-            const report = await readReportText(path)
-            if (report) {
-              latestReport = { path, ...report }
-              break
-            }
-          }
           return buildSupervisionState({
             sessionID,
             policy: resolved,
@@ -170,8 +158,8 @@ export default Plugin.define({
             muted: mutedFor(sessionID, resolved),
             reassertion: steering.context(sessionID),
             steering: deliveries,
-            checkpoints,
-            latestReport,
+            checkpoints: view.checkpoints,
+            latestReport: view.latestReport,
           })
         } catch {
           return { active: false }
